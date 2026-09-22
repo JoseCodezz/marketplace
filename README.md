@@ -1,1 +1,5 @@
 # CSE 2102 Team 27 Development Branch
+# Giancarlo Stabler - gis22008
+
+# Jira Board
+https://uconn-team-k1ef2gis.atlassian.net/jira/software/projects/T27/boards/5/backlog
