@@ -1,7 +1,7 @@
 # CSE 2102 Team 27 Development Branch
-Jose Pomavilla - jep23020\
+Jose Pomavilla - jep23020
 
-Giancarlo Stabler - gis22008\
+Giancarlo Stabler - gis22008
 
 
 ## Jira Board
