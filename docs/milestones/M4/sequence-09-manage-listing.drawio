@@ -1,0 +1,146 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="sequence-09-manage-listing" id="sequence-09-manage-listing">
+    <mxGraphModel dx="1250" dy="1364" grid="1" gridSize="10" page="1" pageWidth="1250" pageHeight="1364" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Edit or remove a seller listing" style="text;html=0;fontSize=23;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="20" width="1180" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="pre" value="Proposed design | Session required except register, login and public browsing" style="text;html=0;fontSize=12;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="68" width="1180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" value="User" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="25" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="160" as="sourcePoint" />
+            <mxPoint x="120" y="1244" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="React frontend" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="315" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="160" as="sourcePoint" />
+            <mxPoint x="410" y="1244" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor2" value="Python / Flask API" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="605" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="160" as="sourcePoint" />
+            <mxPoint x="700" y="1244" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor3" value="SQLite" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="895" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="160" as="sourcePoint" />
+            <mxPoint x="990" y="1244" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step0" value="1. Seller opens own listings" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="205" as="sourcePoint" />
+            <mxPoint x="410" y="205" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step1" value="2. GET /api/users/sellers/listings" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="269" as="sourcePoint" />
+            <mxPoint x="700" y="269" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step2" value="3. SELECT listings WHERE seller = session user" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="333" as="sourcePoint" />
+            <mxPoint x="990" y="333" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step3" value="4. Owned listings" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="397" as="sourcePoint" />
+            <mxPoint x="700" y="397" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step4" value="5. 200 OK; owned listings" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="461" as="sourcePoint" />
+            <mxPoint x="410" y="461" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step5" value="6. Display seller dashboard" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="525" as="sourcePoint" />
+            <mxPoint x="120" y="525" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step6" value="7. Choose edit or delete" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="589" as="sourcePoint" />
+            <mxPoint x="410" y="589" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step7" value="8. PATCH or DELETE /api/listings/{listing_id}" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="653" as="sourcePoint" />
+            <mxPoint x="700" y="653" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step8" value="9. Authenticate; validate edit fields" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="697" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step9" value="10. BEGIN; SELECT listing owner and related inquiry/order state" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="781" as="sourcePoint" />
+            <mxPoint x="990" y="781" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step10" value="11. Ownership and transaction state" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="845" as="sourcePoint" />
+            <mxPoint x="700" y="845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step11" value="12. Verify owner; prevent changes to committed sale" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="889" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step12" value="13. Edit: UPDATE allowed fields&#10;Delete: remove listing and dependents only if safe; COMMIT" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="973" as="sourcePoint" />
+            <mxPoint x="990" y="973" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step13" value="14. Operation committed" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="1037" as="sourcePoint" />
+            <mxPoint x="700" y="1037" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step14" value="15. PATCH: 200 updated listing; DELETE: 204" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1101" as="sourcePoint" />
+            <mxPoint x="410" y="1101" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step15" value="16. Refresh own listings" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1165" as="sourcePoint" />
+            <mxPoint x="120" y="1165" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" value="Alternatives / rules: No session: 401; wrong owner: 403; missing listing: 404; approved request/order dependency: 409. Preserve transaction history." style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="35" y="1259" width="1180" height="85" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

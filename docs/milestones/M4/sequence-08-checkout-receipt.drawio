@@ -1,0 +1,215 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="sequence-08-checkout-receipt" id="sequence-08-checkout-receipt">
+    <mxGraphModel dx="1500" dy="2004" grid="1" gridSize="10" page="1" pageWidth="1500" pageHeight="2004" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Pay for an approved item and retrieve receipt" style="text;html=0;fontSize=23;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="20" width="1430" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="pre" value="Proposed design | Session required except register, login and public browsing" style="text;html=0;fontSize=12;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="68" width="1430" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" value="User" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="25" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="160" as="sourcePoint" />
+            <mxPoint x="120" y="1884" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="React frontend" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="315" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="160" as="sourcePoint" />
+            <mxPoint x="410" y="1884" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor2" value="Python / Flask API" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="605" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="160" as="sourcePoint" />
+            <mxPoint x="700" y="1884" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor3" value="SQLite" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="895" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="160" as="sourcePoint" />
+            <mxPoint x="990" y="1884" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor4" value="Payment provider" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="1185" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life4" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1280" y="160" as="sourcePoint" />
+            <mxPoint x="1280" y="1884" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step0" value="1. Buyer selects approved request and pays" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="205" as="sourcePoint" />
+            <mxPoint x="410" y="205" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step1" value="2. POST /api/payments/checkout (inquiry ID)" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="269" as="sourcePoint" />
+            <mxPoint x="700" y="269" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step2" value="3. SELECT approved inquiry, buyer, listing price and order" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="333" as="sourcePoint" />
+            <mxPoint x="990" y="333" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step3" value="4. Authorized approved purchase" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="397" as="sourcePoint" />
+            <mxPoint x="700" y="397" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step4" value="5. Validate buyer; compute amount from server data" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="441" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step5" value="6. INSERT/reuse pending order and payment; COMMIT" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="525" as="sourcePoint" />
+            <mxPoint x="990" y="525" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step6" value="7. Order and payment IDs" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="589" as="sourcePoint" />
+            <mxPoint x="700" y="589" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step7" value="8. Create checkout session (order ID, amount, idempotency key)" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="653" as="sourcePoint" />
+            <mxPoint x="1280" y="653" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step8" value="9. Hosted checkout URL" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1280" y="717" as="sourcePoint" />
+            <mxPoint x="700" y="717" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step9" value="10. 200 OK; checkout URL" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="781" as="sourcePoint" />
+            <mxPoint x="410" y="781" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step10" value="11. Open provider checkout" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="845" as="sourcePoint" />
+            <mxPoint x="120" y="845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step11" value="12. Enter payment details and confirm" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="909" as="sourcePoint" />
+            <mxPoint x="1280" y="909" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step12" value="13. POST /api/payments/webhook (signed payment event)" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1280" y="973" as="sourcePoint" />
+            <mxPoint x="700" y="973" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step13" value="14. Verify signature, event ID, amount and order mapping" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="1017" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step14" value="15. BEGIN; mark payment paid; update order; INSERT receipt&#10;COMMIT atomically (idempotent by event/payment ID)" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1101" as="sourcePoint" />
+            <mxPoint x="990" y="1101" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step15" value="16. Committed payment and receipt" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="1165" as="sourcePoint" />
+            <mxPoint x="700" y="1165" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step16" value="17. 200 OK; acknowledge webhook" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1229" as="sourcePoint" />
+            <mxPoint x="1280" y="1229" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step17" value="18. GET /api/payments/{payment_id} (refresh until final)" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1293" as="sourcePoint" />
+            <mxPoint x="700" y="1293" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step18" value="19. SELECT payment status scoped to buyer" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1357" as="sourcePoint" />
+            <mxPoint x="990" y="1357" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step19" value="20. Paid status" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="1421" as="sourcePoint" />
+            <mxPoint x="700" y="1421" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step20" value="21. 200 OK; paid" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1485" as="sourcePoint" />
+            <mxPoint x="410" y="1485" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step21" value="22. GET /api/users/buyers/orders/{order_id}/receipt" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1549" as="sourcePoint" />
+            <mxPoint x="700" y="1549" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step22" value="23. SELECT receipt WHERE order belongs to session buyer" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1613" as="sourcePoint" />
+            <mxPoint x="990" y="1613" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step23" value="24. Receipt" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="1677" as="sourcePoint" />
+            <mxPoint x="700" y="1677" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step24" value="25. 200 OK; receipt" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1741" as="sourcePoint" />
+            <mxPoint x="410" y="1741" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step25" value="26. Show order receipt" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1805" as="sourcePoint" />
+            <mxPoint x="120" y="1805" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" value="Alternatives / rules: Provider is a proposed integration; vendor undecided. Failed/canceled payment stays unpaid. Never mark paid from browser redirect. Invalid webhook: 400; duplicate event: acknowledge without duplicate receipt." style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="35" y="1899" width="1430" height="85" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
