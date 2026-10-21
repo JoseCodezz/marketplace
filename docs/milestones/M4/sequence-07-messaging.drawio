@@ -1,0 +1,161 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="sequence-07-messaging" id="sequence-07-messaging">
+    <mxGraphModel dx="1250" dy="1556" grid="1" gridSize="10" page="1" pageWidth="1250" pageHeight="1556" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Start conversation and exchange messages" style="text;html=0;fontSize=23;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="20" width="1180" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="pre" value="Proposed design | Session required except register, login and public browsing" style="text;html=0;fontSize=12;align=left;" parent="1" vertex="1">
+          <mxGeometry x="35" y="68" width="1180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="actor0" value="User" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="25" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="160" as="sourcePoint" />
+            <mxPoint x="120" y="1436" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="React frontend" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="315" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="160" as="sourcePoint" />
+            <mxPoint x="410" y="1436" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor2" value="Python / Flask API" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="605" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="160" as="sourcePoint" />
+            <mxPoint x="700" y="1436" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor3" value="SQLite" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="895" y="110" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" value="" style="endArrow=none;dashed=1;strokeColor=#888888;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="160" as="sourcePoint" />
+            <mxPoint x="990" y="1436" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step0" value="1. Buyer or seller selects the other party" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="205" as="sourcePoint" />
+            <mxPoint x="410" y="205" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step1" value="2. POST /api/conversations (other participant, listing)" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="269" as="sourcePoint" />
+            <mxPoint x="700" y="269" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step2" value="3. Authenticate; validate participants and listing" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="313" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step3" value="4. Find existing conversation or INSERT conversations" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="397" as="sourcePoint" />
+            <mxPoint x="990" y="397" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step4" value="5. Conversation ID" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="461" as="sourcePoint" />
+            <mxPoint x="700" y="461" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step5" value="6. 200/201; conversation ID" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="525" as="sourcePoint" />
+            <mxPoint x="410" y="525" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step6" value="7. GET /api/conversations/{conversation_id}/messages" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="589" as="sourcePoint" />
+            <mxPoint x="700" y="589" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step7" value="8. Verify conversation membership" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="633" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step8" value="9. SELECT messages ordered by time" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="717" as="sourcePoint" />
+            <mxPoint x="990" y="717" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step9" value="10. Message history" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="781" as="sourcePoint" />
+            <mxPoint x="700" y="781" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step10" value="11. 200 OK; messages" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="845" as="sourcePoint" />
+            <mxPoint x="410" y="845" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step11" value="12. Display conversation" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="909" as="sourcePoint" />
+            <mxPoint x="120" y="909" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step12" value="13. Enter a message" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="973" as="sourcePoint" />
+            <mxPoint x="410" y="973" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step13" value="14. POST /api/conversations/{conversation_id}/messages" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1037" as="sourcePoint" />
+            <mxPoint x="700" y="1037" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step14" value="15. Authenticate; verify membership; validate message" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" parent="1" vertex="1">
+          <mxGeometry x="580" y="1081" width="240" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="step15" value="16. INSERT messages with sender from session; COMMIT" style="endArrow=block;endFill=1;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1165" as="sourcePoint" />
+            <mxPoint x="990" y="1165" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step16" value="17. Message ID and timestamp" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="990" y="1229" as="sourcePoint" />
+            <mxPoint x="700" y="1229" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step17" value="18. 201 Created; message" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="700" y="1293" as="sourcePoint" />
+            <mxPoint x="410" y="1293" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="step18" value="19. Display sent message; recipient loads on refresh" style="endArrow=open;endFill=0;html=0;fontSize=12;whiteSpace=wrap;labelBackgroundColor=#ffffff;dashed=1;labelWidth=270;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="410" y="1357" as="sourcePoint" />
+            <mxPoint x="120" y="1357" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" value="Alternatives / rules: No session: 401; nonparticipant: 403; missing conversation: 404; empty/invalid message: 400." style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="35" y="1451" width="1180" height="85" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
