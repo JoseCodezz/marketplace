@@ -3,7 +3,6 @@ from flask import Blueprint, jsonify, request
 
 users_bp = Blueprint("users", __name__)
 
-
 USERS = [
     {"user_id":1,
      "first_name":"jose",
@@ -40,7 +39,6 @@ def get_user(user_id):
         if user["user_id"] == user_id:
             p_user = public_user(user)
             return jsonify(p_user), 200
-
     return jsonify(error="NOT FOUND"), 404
 
 @users_bp.route("/<int:user_id>", methods=["PATCH"])
@@ -57,6 +55,3 @@ def update_user(user_id):
             p_user = public_user(user)
             return jsonify(p_user), 200
     return jsonify(error="NOT FOUND"), 404
-            
-
-
