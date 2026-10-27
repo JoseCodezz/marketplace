@@ -9,7 +9,32 @@ REQUIRED_FIELDS = ["first_name", "last_name", "email", "password"]
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    """login with credentials"""
+    """login with credentials
+    ---
+    tags:
+      - Auth
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required:
+            - email
+            - password
+          properties:
+            email:
+              type: string
+            password:
+              type: string
+    responses:
+      200:
+        description: Login successful, returns the user without password_hash
+      400:
+        description: Email or password missing
+      401:
+        description: Invalid email or password
+    """
     login_info = request.get_json(silent=True)
     if not login_info or "email" not in login_info or "password" not in login_info:
         return jsonify(error="Email and Password are required"), 400
@@ -22,7 +47,37 @@ def login():
 
 @auth_bp.route("/register", methods=["POST"])
 def register():
-    """register account"""
+    """register account
+    ---
+    tags:
+      - Auth
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required:
+            - first_name
+            - last_name
+            - email
+            - password
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            email:
+              type: string
+            password:
+              type: string
+    responses:
+      201:
+        description: Account created, returns the new user without password_hash
+      400:
+        description: One or more required fields missing
+      409:
+        description: Email already registered"""
     register_info = request.get_json(silent=True)
     if (not register_info or
         not all(field in register_info for field in REQUIRED_FIELDS)):
@@ -44,5 +99,11 @@ def register():
 
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
-    """logout of current account"""
+    """logout of current account
+    ---
+    tags:
+      - Auth
+    responses:
+      200:
+        description: Logged out successfully"""
     return jsonify(message="Logged out successfully"), 200
