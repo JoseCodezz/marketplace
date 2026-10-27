@@ -34,7 +34,20 @@ def public_user(user):
 
 @users_bp.route("/<int:user_id>", methods=["GET"])
 def get_user(user_id):
-    """return one user by ID."""
+    """return one user by ID.
+    ---
+    tags:
+      - Users
+    parameters:
+      - name: user_id
+        in: path
+        type: integer
+        required: true
+    responses:
+      200:
+        description: The user, without password_hash
+      404:
+        description: User not found"""
     for user in USERS:
         if user["user_id"] == user_id:
             p_user = public_user(user)
@@ -43,7 +56,34 @@ def get_user(user_id):
 
 @users_bp.route("/<int:user_id>", methods=["PATCH"])
 def update_user(user_id):
-    """update user information given id"""
+    """update user information given id
+    ---
+    tags:
+      - Users
+    parameters:
+      - name: user_id
+        in: path
+        type: integer
+        required: true
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            email:
+              type: string
+    responses:
+      200:
+        description: The updated user, without password_hash
+      400:
+        description: Missing or empty request body
+      404:
+        description: User not found"""
     user_info = request.get_json(silent=True)
     if not user_info:
         return jsonify(error="no body"), 400
