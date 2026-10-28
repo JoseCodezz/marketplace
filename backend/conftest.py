@@ -8,8 +8,15 @@ import urllib.request
 import pytest
 from werkzeug.serving import make_server
 
+from conversations import CONVERSATIONS, MESSAGES
+from inquiries import INQUIRIES
+from listings import LISTINGS
 from main import app
+from orders import ORDERS
+from payments import PAYMENTS
 from user import USERS
+
+MOCK_DATA = (USERS, LISTINGS, INQUIRIES, ORDERS, PAYMENTS, CONVERSATIONS, MESSAGES)
 
 
 @pytest.fixture(name="base_url", scope="session")
@@ -24,8 +31,8 @@ def base_url_fixture():
 
 @pytest.fixture(name="api")
 def api_fixture(base_url):
-    """Return a helper that sends real HTTP requests, and reset mock data after each test."""
-    original_users = copy.deepcopy(USERS)
+    """Return a helper that sends real HTTP requests, and reset all mock data after each test."""
+    original_data = copy.deepcopy(MOCK_DATA)
 
     def send(method, path, body=None):
         """Send an HTTP request and return (status_code, json_body)."""
@@ -44,4 +51,5 @@ def api_fixture(base_url):
             return error.code, json.loads(error.read())
 
     yield send
-    USERS[:] = original_users
+    for current, original in zip(MOCK_DATA, original_data):
+        current[:] = original
