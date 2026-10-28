@@ -55,6 +55,10 @@ def create_inquiry():
     listing = find_listing(inquiry_info["listing_id"])
     if listing is None:
         return jsonify(error="Listing not found"), 404
+    if listing["status"] != "available":
+        return jsonify(error="Listing is not available"), 409
+    if inquiry_info["buyer_id"] == listing["seller_id"]:
+        return jsonify(error="Sellers cannot request their own listing"), 409
     new_inquiry = {
         "inquiry_id": max((inq["inquiry_id"] for inq in INQUIRIES), default=0) + 1,
         "listing_id": listing["listing_id"],
@@ -119,8 +123,14 @@ def update_inquiry_status(inquiry_id):
     inquiry = find_inquiry(inquiry_id)
     if inquiry is None:
         return jsonify(error="NOT FOUND"), 404
+    if inquiry["status"] != "pending":
+        return jsonify(error="Only pending requests can be reviewed"), 409
+    listing = find_listing(inquiry["listing_id"])
+    if listing is None or listing["status"] != "available":
+        return jsonify(error="Listing is not available"), 409
     inquiry["status"] = status_info["status"]
     if inquiry["status"] == "approved":
+        listing["status"] = "reserved"
         for other in INQUIRIES:
             if (other["listing_id"] == inquiry["listing_id"]
                     and other["status"] == "pending"):

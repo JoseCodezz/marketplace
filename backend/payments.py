@@ -32,13 +32,22 @@ def checkout_error(checkout_info):
     card_number = str(checkout_info.get("card_number", ""))
     if len(card_number) != 16 or not card_number.isdigit():
         return "card_number must be 16 digits", 400
-    inquiry = find_inquiry(checkout_info["inquiry_id"])
+    return checkout_target_error(find_inquiry(checkout_info["inquiry_id"]))
+
+
+def checkout_target_error(inquiry):
+    """Require an approved, unpaid inquiry with a reserved listing."""
     if inquiry is None:
         return "Request not found", 404
     if inquiry["status"] != "approved":
         return "Request has not been approved by the seller", 409
     if any(order["inquiry_id"] == inquiry["inquiry_id"] for order in ORDERS):
         return "This request has already been paid for", 409
+    listing = find_listing(inquiry["listing_id"])
+    if listing is None:
+        return "Listing not found", 404
+    if listing["status"] != "reserved":
+        return "Listing is not reserved for checkout", 409
     return None
 
 
@@ -50,7 +59,7 @@ def checkout():
     if error:
         return jsonify(error=error[0]), error[1]
     inquiry = find_inquiry(checkout_info["inquiry_id"])
-    listing = find_listing(inquiry["listing_id"]) or {"title": "Unknown item", "price": 0.0}
+    listing = find_listing(inquiry["listing_id"])
     listing["status"] = "sold"
     order = {
         "order_id": max((existing["order_id"] for existing in ORDERS), default=0) + 1,

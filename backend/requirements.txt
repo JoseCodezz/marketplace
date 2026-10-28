@@ -1,5 +1,3 @@
-flask
-flask-cors
-flasgger
-pylint
-pytest
+Flask==3.1.3
+Flask-Cors==6.0.5
+flasgger==0.9.7.1
