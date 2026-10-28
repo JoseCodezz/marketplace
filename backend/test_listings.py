@@ -1,10 +1,4 @@
-"""Tests for the listing endpoints."""
-import copy
-
-import pytest
-from flask import Flask
-
-from listings import listings_bp, LISTINGS
+"""HTTP tests for the listing endpoints, run against the real app."""
 
 NEW_LISTING = {
     "seller_id": 2,
@@ -15,128 +9,119 @@ NEW_LISTING = {
 }
 
 
-@pytest.fixture(name="client")
-def client_fixture():
-    """Create a test client and reset the mock listings after each test."""
-    original_listings = copy.deepcopy(LISTINGS)
-    app = Flask(__name__)
-    app.register_blueprint(listings_bp, url_prefix="/api/listings")
-    yield app.test_client()
-    LISTINGS[:] = original_listings
-
-
 # ---------- GET /api/listings ----------
 
-def test_get_all_listings(client):
+def test_get_all_listings(api):
     """GET all listings returns 200 and every mock listing."""
-    response = client.get("/api/listings")
-    assert response.status_code == 200
-    assert len(response.get_json()) == 4
+    status, data = api("GET", "/api/listings")
+    assert status == 200
+    assert len(data) == 4
 
 
-def test_filter_listings_by_seller(client):
+def test_filter_listings_by_seller(api):
     """GET with seller_id only returns that seller's listings."""
-    response = client.get("/api/listings?seller_id=3")
-    assert response.status_code == 200
-    body = response.get_json()
-    assert len(body) == 2
-    assert all(item["seller_id"] == 3 for item in body)
+    status, data = api("GET", "/api/listings?seller_id=3")
+    assert status == 200
+    assert len(data) == 2
+    assert all(item["seller_id"] == 3 for item in data)
 
 
-def test_filter_listings_by_tag_and_price(client):
+def test_filter_listings_by_tag_and_price(api):
     """GET with a tag and max_price only returns listings matching both."""
-    response = client.get("/api/listings?tag=furniture&max_price=100")
-    assert response.status_code == 200
-    titles = [item["title"] for item in response.get_json()]
-    assert titles == ["Red Couch", "TV Stand"]
+    status, data = api("GET", "/api/listings?tag=furniture&max_price=100")
+    assert status == 200
+    assert [item["title"] for item in data] == ["Red Couch", "TV Stand"]
 
 
 # ---------- GET /api/listings/<listing_id> ----------
 
-def test_get_listing_found(client):
+def test_get_listing_found(api):
     """GET an existing listing returns 200 and that listing."""
-    response = client.get("/api/listings/1")
-    assert response.status_code == 200
-    assert response.get_json()["title"] == "Red Couch"
+    status, data = api("GET", "/api/listings/1")
+    assert status == 200
+    assert data["title"] == "Red Couch"
 
 
-def test_get_listing_not_found(client):
+def test_get_listing_not_found(api):
     """GET a missing listing returns 404."""
-    response = client.get("/api/listings/99")
-    assert response.status_code == 404
-    assert response.get_json()["error"] == "NOT FOUND"
+    status, data = api("GET", "/api/listings/99")
+    assert status == 404
+    assert data["error"] == "NOT FOUND"
 
 
 # ---------- POST /api/listings ----------
 
-def test_create_listing_success(client):
+def test_create_listing_success(api):
     """POST with every required field returns 201 and the listing can be fetched."""
-    response = client.post("/api/listings", json=NEW_LISTING)
-    assert response.status_code == 201
-    body = response.get_json()
-    assert body["listing_id"] == 5
-    assert body["status"] == "available"
-    assert client.get("/api/listings/5").get_json()["title"] == "Bookshelf"
+    status, data = api("POST", "/api/listings", NEW_LISTING)
+    assert status == 201
+    assert data["listing_id"] == 5
+    assert data["status"] == "available"
+    _, fetched = api("GET", "/api/listings/5")
+    assert fetched["title"] == "Bookshelf"
 
 
-def test_create_listing_missing_fields(client):
+def test_create_listing_missing_fields(api):
     """POST without the required fields returns 400."""
-    response = client.post("/api/listings", json={"title": "Chair"})
-    assert response.status_code == 400
+    status, _ = api("POST", "/api/listings", {"title": "Chair"})
+    assert status == 400
 
 
-def test_create_listing_bad_price(client):
+def test_create_listing_bad_price(api):
     """POST with a price that is not a number returns 400."""
-    response = client.post("/api/listings", json=dict(NEW_LISTING, price="free"))
-    assert response.status_code == 400
+    status, _ = api("POST", "/api/listings", dict(NEW_LISTING, price="free"))
+    assert status == 400
 
 
 # ---------- PATCH /api/listings/<listing_id> ----------
 
-def test_update_listing_success(client):
+def test_update_listing_success(api):
     """PATCH changes editable fields and ignores listing_id."""
-    response = client.patch("/api/listings/1", json={"price": 75, "listing_id": 50})
-    assert response.status_code == 200
-    body = response.get_json()
-    assert body["price"] == 75
-    assert body["listing_id"] == 1
+    status, data = api("PATCH", "/api/listings/1", {"price": 75, "listing_id": 50})
+    assert status == 200
+    assert data["price"] == 75
+    assert data["listing_id"] == 1
 
 
-def test_update_listing_errors(client):
+def test_update_listing_errors(api):
     """PATCH with no body returns 400 and a missing listing returns 404."""
-    assert client.patch("/api/listings/1").status_code == 400
-    assert client.patch("/api/listings/99", json={"price": 5}).status_code == 404
+    no_body, _ = api("PATCH", "/api/listings/1")
+    missing, _ = api("PATCH", "/api/listings/99", {"price": 5})
+    assert no_body == 400
+    assert missing == 404
 
 
 # ---------- DELETE /api/listings/<listing_id> ----------
 
-def test_delete_listing(client):
+def test_delete_listing(api):
     """DELETE removes the listing, so it can no longer be fetched or deleted."""
-    assert client.delete("/api/listings/2").status_code == 200
-    assert client.get("/api/listings/2").status_code == 404
-    assert client.delete("/api/listings/2").status_code == 404
+    first, _ = api("DELETE", "/api/listings/2")
+    after, _ = api("GET", "/api/listings/2")
+    again, _ = api("DELETE", "/api/listings/2")
+    assert first == 200
+    assert after == 404
+    assert again == 404
 
 
 # ---------- /api/listings/<listing_id>/images ----------
 
-def test_get_listing_images(client):
+def test_get_listing_images(api):
     """GET images returns the image list for a listing."""
-    response = client.get("/api/listings/1/images")
-    assert response.status_code == 200
-    assert len(response.get_json()["images"]) == 1
+    status, data = api("GET", "/api/listings/1/images")
+    assert status == 200
+    assert len(data["images"]) == 1
 
 
-def test_add_listing_image(client):
+def test_add_listing_image(api):
     """POST an image url adds it to the listing."""
-    response = client.post(
-        "/api/listings/1/images",
-        json={"image_url": "https://example.com/images/couch-2.jpg"},
+    status, data = api(
+        "POST", "/api/listings/1/images", {"image_url": "https://example.com/images/couch-2.jpg"}
     )
-    assert response.status_code == 201
-    assert len(response.get_json()["images"]) == 2
+    assert status == 201
+    assert len(data["images"]) == 2
 
 
-def test_add_listing_image_missing_url(client):
+def test_add_listing_image_missing_url(api):
     """POST images without an image_url returns 400."""
-    response = client.post("/api/listings/1/images", json={})
-    assert response.status_code == 400
+    status, _ = api("POST", "/api/listings/1/images", {})
+    assert status == 400
