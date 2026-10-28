@@ -42,7 +42,7 @@ LISTINGS = [
      "category": "furniture",
      "condition": "used",
      "tags": ["wood", "furniture"],
-     "status": "available",
+     "status": "sold",
      "images": []}
 ]
 REQUIRED_FIELDS = ["seller_id", "title", "description", "price", "category"]
