@@ -46,7 +46,7 @@ LISTINGS = [
      "images": []}
 ]
 REQUIRED_FIELDS = ["seller_id", "title", "description", "price", "category"]
-EDITABLE_FIELDS = ["title", "description", "price", "category", "condition", "tags"]
+EDITABLE_FIELDS = ["title", "description", "price", "category", "condition", "tags", "status"]
 
 
 def find_listing(listing_id):
@@ -116,8 +116,6 @@ def update_listing(listing_id):
     listing = find_listing(listing_id)
     if listing is None:
         return jsonify(error="NOT FOUND"), 404
-    if listing["status"] != "available":
-        return jsonify(error="Only available listings can be edited"), 409
     for key, value in updates.items():
         if key in EDITABLE_FIELDS:
             listing[key] = value
@@ -130,8 +128,6 @@ def delete_listing(listing_id):
     listing = find_listing(listing_id)
     if listing is None:
         return jsonify(error="NOT FOUND"), 404
-    if listing["status"] != "available":
-        return jsonify(error="Reserved and sold listings must be kept for transaction history"), 409
     LISTINGS.remove(listing)
     return jsonify(message="Listing deleted"), 200
 
