@@ -1,22 +1,39 @@
 """Shared pytest fixtures: runs the real Flask app on a local port for HTTP tests."""
-import copy
 import json
 import threading
 import urllib.error
 import urllib.request
 
 import pytest
+
 from werkzeug.serving import make_server
 
-from conversations import CONVERSATIONS, MESSAGES
-from inquiries import INQUIRIES
-from listings import LISTINGS
-from main import app
-from orders import ORDERS
-from payments import PAYMENTS
-from user import USERS
+from db import connect, init_db
 
-MOCK_DATA = (USERS, LISTINGS, INQUIRIES, ORDERS, PAYMENTS, CONVERSATIONS, MESSAGES)
+from main import app
+
+
+@pytest.fixture(name="database")
+def database_fixture(tmp_path):
+    """Give each test its own seeded database."""
+    path = tmp_path / "marketplace.db"
+    init_db(path)
+    previous = app.config["DATABASE"]
+    app.config["DATABASE"] = str(path)
+    yield path
+    app.config["DATABASE"] = previous
+
+
+@pytest.fixture(name="db_rows")
+def db_rows_fixture(database):
+    """Read committed rows independently of the HTTP connection."""
+    def fetch(sql, params=()):
+        conn = connect(database)
+        try:
+            return [dict(row) for row in conn.execute(sql, params)]
+        finally:
+            conn.close()
+    return fetch
 
 
 @pytest.fixture(name="base_url", scope="session")
@@ -30,9 +47,9 @@ def base_url_fixture():
 
 
 @pytest.fixture(name="api")
-def api_fixture(base_url):
-    """Return a helper that sends real HTTP requests, and reset all mock data after each test."""
-    original_data = copy.deepcopy(MOCK_DATA)
+def api_fixture(base_url, database):
+    """Send HTTP requests to the app using the test database."""
+    app.config["DATABASE"] = str(database)
 
     def send(method, path, body=None):
         """Send an HTTP request and return (status_code, json_body)."""
@@ -50,6 +67,4 @@ def api_fixture(base_url):
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read())
 
-    yield send
-    for current, original in zip(MOCK_DATA, original_data):
-        current[:] = original
+    return send

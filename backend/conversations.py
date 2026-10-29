@@ -1,128 +1,301 @@
-"""conversation and messaging endpoints for marketplace API"""
+"""Conversations and messages."""
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
-conversations_bp = Blueprint("conversations", __name__)
+from db import get_db, query
+from listings import find_listing
+from validation import record_id, text
 
-CONVERSATIONS = [
-    {"conversation_id": 1, "listing_id": 1, "buyer_id": 1, "seller_id": 3},
-    {"conversation_id": 2, "listing_id": 4, "buyer_id": 3, "seller_id": 2}
-]
-MESSAGES = [
-    {"message_id": 1,
-     "conversation_id": 1,
-     "sender_id": 1,
-     "text": "Would you take 80 for the couch?",
-     "sent_at": "2026-10-19T18:00:00+00:00",
-     "read": True},
-    {"message_id": 2,
-     "conversation_id": 1,
-     "sender_id": 3,
-     "text": "Sorry, 89 is the lowest I can go",
-     "sent_at": "2026-10-19T18:05:00+00:00",
-     "read": False},
-    {"message_id": 3,
-     "conversation_id": 2,
-     "sender_id": 2,
-     "text": "Your request was approved, when can you pick it up?",
-     "sent_at": "2026-10-20T15:00:00+00:00",
-     "read": True},
-    {"message_id": 4,
-     "conversation_id": 2,
-     "sender_id": 3,
-     "text": "Tomorrow around 3 works",
-     "sent_at": "2026-10-20T15:10:00+00:00",
-     "read": False}
-]
-REQUIRED_FIELDS = ["listing_id", "buyer_id", "seller_id"]
+conversations_bp = Blueprint("conversations", __name__)
 
 
 def find_conversation(conversation_id):
-    """return the conversation with the given id, or None if it does not exist."""
-    return next((convo for convo in CONVERSATIONS
-                 if convo["conversation_id"] == conversation_id), None)
+    """Load the conversation participants."""
+    return query("SELECT * FROM conversations WHERE conversation_id = ?",
+                 (conversation_id,), one=True)
 
 
 def is_participant(conversation, user_id):
-    """return True if the user is the buyer or seller in the conversation."""
+    """Check membership before changing messages."""
     return user_id in (conversation["buyer_id"], conversation["seller_id"])
+
+
+def message_rows(sql, params):
+    """Convert SQLite read flags to JSON booleans."""
+    rows = query(sql, params)
+    for row in rows:
+        row["read"] = bool(row["read"])
+    return rows
 
 
 @conversations_bp.route("", methods=["POST"])
 def start_conversation():
-    """start a conversation about a listing, or return the one that already exists."""
-    convo_info = request.get_json(silent=True)
-    if not convo_info or not all(field in convo_info for field in REQUIRED_FIELDS):
+    """Start or reuse a conversation.
+    ---
+    tags:
+    - Conversations
+    parameters:
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          listing_id:
+            type: integer
+            minimum: 1
+            example: 1
+          buyer_id:
+            type: integer
+            minimum: 1
+            example: 4
+          seller_id:
+            type: integer
+            minimum: 1
+            example: 3
+        required:
+        - listing_id
+        - buyer_id
+        - seller_id
+    responses:
+      '201':
+        description: Start or reuse a conversation
+        schema:
+          $ref: '#/definitions/Conversation'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '200':
+        description: Start or reuse a conversation
+        schema:
+          $ref: '#/definitions/Conversation'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Related listing or user not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: The listing and buyer must exist, and seller_id must match the listing. The
+      same listing/buyer/seller combination returns 200 with the existing conversation.
+    """
+    data = request.get_json(silent=True)
+    fields = ("listing_id", "buyer_id", "seller_id")
+    if not isinstance(data, dict) or not all(record_id(data.get(key)) for key in fields):
         return jsonify(error="listing_id, buyer_id, and seller_id are required"), 400
-    for convo in CONVERSATIONS:
-        if all(convo[field] == convo_info[field] for field in REQUIRED_FIELDS):
+    listing = find_listing(data["listing_id"])
+    if listing is None or not query("SELECT user_id FROM users WHERE user_id = ?",
+                                    (data["buyer_id"],), one=True):
+        return jsonify(error="Listing or buyer not found"), 404
+    if listing["seller_id"] != data["seller_id"]:
+        return jsonify(error="seller_id does not own this listing"), 400
+    values = tuple(data[key] for key in fields)
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        convo = query("SELECT * FROM conversations WHERE listing_id = ? "
+                      "AND buyer_id = ? AND seller_id = ?", values, one=True)
+        if convo:
             return jsonify(convo), 200
-    new_convo = {
-        "conversation_id": max((c["conversation_id"] for c in CONVERSATIONS), default=0) + 1,
-        "listing_id": convo_info["listing_id"],
-        "buyer_id": convo_info["buyer_id"],
-        "seller_id": convo_info["seller_id"],
-    }
-    CONVERSATIONS.append(new_convo)
-    return jsonify(new_convo), 201
+        cursor = conn.execute("INSERT INTO conversations (listing_id, buyer_id, seller_id) "
+                              "VALUES (?, ?, ?)", values)
+    return jsonify(find_conversation(cursor.lastrowid)), 201
 
 
 @conversations_bp.route("", methods=["GET"])
 def get_conversations():
-    """return every conversation a user is part of."""
+    """List a user's conversations.
+    ---
+    tags:
+    - Conversations
+    parameters:
+    - name: user_id
+      in: query
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: List a user's conversations
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Conversation'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     user_id = request.args.get("user_id", type=int)
-    if user_id is None:
+    if not record_id(user_id):
         return jsonify(error="user_id is required"), 400
-    return jsonify([convo for convo in CONVERSATIONS if is_participant(convo, user_id)]), 200
+    return jsonify(query("SELECT * FROM conversations WHERE buyer_id = ? OR seller_id = ? "
+                         "ORDER BY conversation_id", (user_id, user_id))), 200
 
 
 @conversations_bp.route("/<int:conversation_id>/messages", methods=["GET"])
 def get_messages(conversation_id):
-    """return every message in a conversation, oldest first."""
+    """Get messages oldest first.
+    ---
+    tags:
+    - Conversations
+    parameters:
+    - name: conversation_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: Get messages oldest first
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Message'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     if find_conversation(conversation_id) is None:
         return jsonify(error="NOT FOUND"), 404
-    return jsonify([msg for msg in MESSAGES if msg["conversation_id"] == conversation_id]), 200
+    return jsonify(message_rows("SELECT * FROM messages WHERE conversation_id = ? "
+                                "ORDER BY sent_at, message_id", (conversation_id,))), 200
 
 
 @conversations_bp.route("/<int:conversation_id>/messages", methods=["POST"])
 def send_message(conversation_id):
-    """send a message in a conversation. only the buyer or seller can send."""
-    message_info = request.get_json(silent=True)
-    if not message_info or "sender_id" not in message_info or not message_info.get("text"):
+    """Send a message.
+    ---
+    tags:
+    - Conversations
+    parameters:
+    - name: conversation_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          sender_id:
+            type: integer
+            minimum: 1
+            example: 1
+          text:
+            type: string
+            minLength: 1
+            example: Is this available?
+        required:
+        - sender_id
+        - text
+    responses:
+      '201':
+        description: Send a message
+        schema:
+          $ref: '#/definitions/Message'
+      '403':
+        description: Sender is not a participant.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+    description: sent_at is a UTC ISO 8601 timestamp; read defaults to false.
+    """
+    data = request.get_json(silent=True)
+    if (not isinstance(data, dict) or not record_id(data.get("sender_id"))
+            or not text(data.get("text"))):
         return jsonify(error="sender_id and text are required"), 400
     conversation = find_conversation(conversation_id)
     if conversation is None:
         return jsonify(error="NOT FOUND"), 404
-    if not is_participant(conversation, message_info["sender_id"]):
+    if not is_participant(conversation, data["sender_id"]):
         return jsonify(error="Sender is not part of this conversation"), 403
-    new_message = {
-        "message_id": max((msg["message_id"] for msg in MESSAGES), default=0) + 1,
-        "conversation_id": conversation_id,
-        "sender_id": message_info["sender_id"],
-        "text": message_info["text"],
-        "sent_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "read": False,
-    }
-    MESSAGES.append(new_message)
-    return jsonify(new_message), 201
+    with get_db() as conn:
+        cursor = conn.execute(
+            "INSERT INTO messages (conversation_id, sender_id, text, sent_at) VALUES (?, ?, ?, ?)",
+            (conversation_id, data["sender_id"], data["text"],
+             datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    message = message_rows("SELECT * FROM messages WHERE message_id = ?", (cursor.lastrowid,))[0]
+    return jsonify(message), 201
 
 
 @conversations_bp.route("/<int:conversation_id>/read", methods=["PATCH"])
 def mark_messages_read(conversation_id):
-    """mark every message from the other person as read (message receipts)."""
-    reader_info = request.get_json(silent=True)
-    if not reader_info or "user_id" not in reader_info:
+    """Mark incoming messages read.
+    ---
+    tags:
+    - Conversations
+    parameters:
+    - name: conversation_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          user_id:
+            type: integer
+            minimum: 1
+            example: 1
+        required:
+        - user_id
+    responses:
+      '200':
+        description: Mark incoming messages read
+        schema:
+          $ref: '#/definitions/ReadReceipt'
+      '403':
+        description: Reader is not a participant.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+    description: 'Only unread messages from the other participant are marked. Repeating the
+      call returns marked_read: 0.'
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not record_id(data.get("user_id")):
         return jsonify(error="user_id is required"), 400
     conversation = find_conversation(conversation_id)
     if conversation is None:
         return jsonify(error="NOT FOUND"), 404
-    if not is_participant(conversation, reader_info["user_id"]):
+    if not is_participant(conversation, data["user_id"]):
         return jsonify(error="User is not part of this conversation"), 403
-    marked = 0
-    for msg in MESSAGES:
-        if (msg["conversation_id"] == conversation_id
-                and msg["sender_id"] != reader_info["user_id"] and not msg["read"]):
-            msg["read"] = True
-            marked += 1
-    return jsonify(conversation_id=conversation_id, marked_read=marked), 200
+    with get_db() as conn:
+        cursor = conn.execute("UPDATE messages SET read = 1 WHERE conversation_id = ? "
+                              "AND sender_id != ? AND read = 0", (conversation_id, data["user_id"]))
+    return jsonify(conversation_id=conversation_id, marked_read=cursor.rowcount), 200

@@ -1,5 +1,4 @@
 """HTTP tests for the user and auth endpoints."""
-from user import USERS
 
 
 # ---------- GET /api/users/<user_id> ----------
@@ -30,7 +29,7 @@ def test_update_user_success(api):
     assert "password_hash" not in data
 
 
-def test_update_user_ignores_protected_fields(api):
+def test_update_user_ignores_protected_fields(api, db_rows):
     """PATCH cannot change user_id or password_hash."""
     status, data = api(
         "PATCH",
@@ -40,7 +39,8 @@ def test_update_user_ignores_protected_fields(api):
     assert status == 200
     assert data["user_id"] == 1
     assert data["last_name"] == "P"
-    assert USERS[0]["password_hash"] == "hashed_pw_1"
+    stored = db_rows("SELECT password_hash FROM users WHERE user_id = 1")[0]
+    assert stored["password_hash"] == "hashed_pw_1"
 
 
 def test_update_user_no_body(api):
