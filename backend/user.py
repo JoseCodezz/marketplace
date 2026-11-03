@@ -1,5 +1,6 @@
 """user endpoints for marketplace API"""
 from flask import Blueprint, jsonify, request
+from db import query, execute
 
 users_bp = Blueprint("users", __name__)
 
@@ -48,11 +49,11 @@ def get_user(user_id):
         description: The user, without password_hash
       404:
         description: User not found"""
-    for user in USERS:
-        if user["user_id"] == user_id:
-            p_user = public_user(user)
-            return jsonify(p_user), 200
-    return jsonify(error="NOT FOUND"), 404
+    user = query("SELECT * FROM users WHERE user_id = ?", (user_id,), one=True)
+    if user is None:
+        return jsonify(error="NOT FOUND"), 404
+    p_user = public_user(user)
+    return jsonify(p_user), 200
 
 @users_bp.route("/<int:user_id>", methods=["PATCH"])
 def update_user(user_id):
@@ -87,11 +88,15 @@ def update_user(user_id):
     user_info = request.get_json(silent=True)
     if not user_info:
         return jsonify(error="no body"), 400
-    for user in USERS:
-        if user["user_id"] == user_id:
-            for key, value in user_info.items():
-                if key in EDITABLE_FIELDS:
-                    user[key] = value
-            p_user = public_user(user)
-            return jsonify(p_user), 200
-    return jsonify(error="NOT FOUND"), 404
+    user = query("SELECT * FROM users where user_id = ?", (user_id,), one=True)
+    if user is None:
+        return jsonify(error="NOT FOUND"), 404
+    updates = {key: value for key, value in user_info.items() if key in EDITABLE_FIELDS}
+    if not updates:
+        return jsonify(error="no editable fields"), 400
+    set_clause = ', '.join(f"{key} = ?" for key in updates)
+    params = tuple(updates.values()) + (user_id,)
+    execute(f"UPDATE users SET {set_clause} WHERE user_id = ?", params)
+
+    user = query("SELECT * FROM users WHERE user_id = ?", (user_id,), one=True)
+    return jsonify(public_user(user)), 200
