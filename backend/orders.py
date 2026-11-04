@@ -25,12 +25,14 @@ def get_orders():
       type: integer
       minimum: 1
       default: 4
+      maximum: 9223372036854775807
     - name: seller_id
       in: query
       required: false
       type: integer
       minimum: 1
       default: 3
+      maximum: 9223372036854775807
     responses:
       '200':
         description: List orders for a buyer or seller
@@ -70,6 +72,7 @@ def get_order(order_id):
       required: true
       type: integer
       minimum: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get an order
@@ -98,6 +101,7 @@ def get_order_receipt(order_id):
       required: true
       type: integer
       minimum: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get a JSON order receipt

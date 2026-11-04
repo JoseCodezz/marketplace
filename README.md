@@ -38,6 +38,9 @@ The API runs at http://localhost:5001. Open http://localhost:5001/apidocs to vie
 the generated Swagger documentation and try the endpoints. The seeded login is
 `jp@uconn.edu` with password `hashed_pw_1`.
 
+Login checks the stored credentials but does not create a session. Checkout
+records a payment in SQLite without charging a payment provider.
+
 ## Run with Docker
 
 Start Docker Desktop with Linux containers, then run these commands from the
@@ -53,16 +56,3 @@ and seeds `/data/marketplace.db`. The `team27-data` volume keeps that database
 when the container is stopped or replaced. Subsequent starts preserve its data.
 The API and Swagger URLs are the same as above. Stop the foreground server with
 Ctrl+C before running another server on port 5001.
-
-## Checks
-
-With the virtual environment active:
-
-```sh
-python -m pylint --recursive=y ./backend
-python -m pytest ./backend
-```
-
-Tests send HTTP requests to a local server and use a separate temporary SQLite
-database per test. They do not change the development database. GitHub Actions
-runs these checks on pushes and pull requests to `develop` and `main`.
