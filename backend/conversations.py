@@ -46,14 +46,17 @@ def start_conversation():
             type: integer
             minimum: 1
             example: 1
+            maximum: 9223372036854775807
           buyer_id:
             type: integer
             minimum: 1
             example: 4
+            maximum: 9223372036854775807
           seller_id:
             type: integer
             minimum: 1
             example: 3
+            maximum: 9223372036854775807
         required:
         - listing_id
         - buyer_id
@@ -117,6 +120,7 @@ def get_conversations():
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: List a user's conversations
@@ -149,6 +153,7 @@ def get_messages(conversation_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get messages oldest first
@@ -180,6 +185,7 @@ def send_message(conversation_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true
@@ -190,6 +196,7 @@ def send_message(conversation_id):
             type: integer
             minimum: 1
             example: 1
+            maximum: 9223372036854775807
           text:
             type: string
             minLength: 1
@@ -251,6 +258,7 @@ def mark_messages_read(conversation_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true
@@ -261,6 +269,7 @@ def mark_messages_read(conversation_id):
             type: integer
             minimum: 1
             example: 1
+            maximum: 9223372036854775807
         required:
         - user_id
     responses:

@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flasgger import Swagger
 
@@ -14,6 +14,7 @@ from listings import listings_bp
 from orders import orders_bp
 from payments import payments_bp
 from user import users_bp
+from validation import record_id
 
 SWAGGER = {'swagger': '2.0',
  'info': {'title': 'Team 27 Marketplace API',
@@ -213,6 +214,16 @@ app.register_blueprint(inquiries_bp, url_prefix="/api/inquiries")
 app.register_blueprint(orders_bp, url_prefix="/api/orders")
 app.register_blueprint(payments_bp, url_prefix="/api/payments")
 app.register_blueprint(conversations_bp, url_prefix="/api/conversations")
+
+
+@app.before_request
+def check_path_ids():
+    """Reject IDs outside SQLite's integer range before binding them."""
+    if any(not record_id(value) for value in (request.view_args or {}).values()
+           if isinstance(value, int)):
+        return jsonify(error="NOT FOUND"), 404
+    return None
+
 
 @app.route("/health", methods=["GET"])
 def health():

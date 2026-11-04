@@ -23,7 +23,7 @@
   <rect x="980" y="30" width="400" height="34" fill="#dae8fc" stroke="#666666" />
   <text x="992" y="53" font-family="Arial" font-size="16" font-weight="bold">inquiries</text>
   <text x="992" y="87" font-family="Arial" font-size="13">PK inquiry_id : INTEGER</text>
-  <text x="992" y="110" font-family="Arial" font-size="11">FK listing_id : INTEGER -&gt; listings (N:1) -&gt; listings (N:1)</text>
+  <text x="992" y="110" font-family="Arial" font-size="11">FK listing_id : INTEGER -&gt; listings (N:1)</text>
   <text x="992" y="133" font-family="Arial" font-size="11">FK buyer_id : INTEGER -&gt; users (N:1)</text>
   <text x="992" y="156" font-family="Arial" font-size="11">FK seller_id : INTEGER -&gt; users (N:1)</text>
   <text x="992" y="179" font-family="Arial" font-size="13">message : TEXT</text>
@@ -33,7 +33,7 @@
   <rect x="1460" y="30" width="400" height="142" fill="#f5f5f5" stroke="#666666" />
   <rect x="1460" y="30" width="400" height="34" fill="#dae8fc" stroke="#666666" />
   <text x="1472" y="53" font-family="Arial" font-size="16" font-weight="bold">conversations</text>
-  <text x="1472" y="87" font-family="Arial" font-size="11">PK conversation_id : INTEGER -&gt; conversations (N:1)</text>
+  <text x="1472" y="87" font-family="Arial" font-size="11">PK conversation_id : INTEGER</text>
   <text x="1472" y="110" font-family="Arial" font-size="11">FK listing_id : INTEGER -&gt; listings (N:1)</text>
   <text x="1472" y="133" font-family="Arial" font-size="11">FK buyer_id : INTEGER -&gt; users (N:1)</text>
   <text x="1472" y="156" font-family="Arial" font-size="11">FK seller_id : INTEGER -&gt; users (N:1)</text>
@@ -41,7 +41,7 @@
   <rect x="20" y="450" width="400" height="34" fill="#dae8fc" stroke="#666666" />
   <text x="32" y="473" font-family="Arial" font-size="16" font-weight="bold">listing_images</text>
   <text x="32" y="507" font-family="Arial" font-size="13">PK image_id : INTEGER</text>
-  <text x="32" y="530" font-family="Arial" font-size="11">FK listing_id : INTEGER -&gt; listings (N:1) -&gt; listings (1:1)</text>
+  <text x="32" y="530" font-family="Arial" font-size="11">FK listing_id : INTEGER -&gt; listings (N:1)</text>
   <text x="32" y="553" font-family="Arial" font-size="13">image_url : VARCHAR(250)</text>
   <rect x="500" y="450" width="400" height="96" fill="#f5f5f5" stroke="#666666" />
   <rect x="500" y="450" width="400" height="34" fill="#dae8fc" stroke="#666666" />
@@ -51,7 +51,7 @@
   <rect x="980" y="450" width="400" height="96" fill="#f5f5f5" stroke="#666666" />
   <rect x="980" y="450" width="400" height="34" fill="#dae8fc" stroke="#666666" />
   <text x="992" y="473" font-family="Arial" font-size="16" font-weight="bold">listing_tags</text>
-  <text x="992" y="507" font-family="Arial" font-size="11">PK FK listing_id : INTEGER -&gt; listings (N:1) -&gt; listings (N:1)</text>
+  <text x="992" y="507" font-family="Arial" font-size="11">PK FK listing_id : INTEGER -&gt; listings (N:1)</text>
   <text x="992" y="530" font-family="Arial" font-size="11">PK FK tag_id : INTEGER -&gt; tags (N:1)</text>
   <rect x="1460" y="450" width="400" height="188" fill="#f5f5f5" stroke="#666666" />
   <rect x="1460" y="450" width="400" height="34" fill="#dae8fc" stroke="#666666" />
@@ -67,7 +67,7 @@
   <text x="32" y="893" font-family="Arial" font-size="16" font-weight="bold">orders</text>
   <text x="32" y="927" font-family="Arial" font-size="13">PK order_id : INTEGER</text>
   <text x="32" y="950" font-family="Arial" font-size="11">FK UNIQUE inquiry_id : INTEGER -&gt; inquiries (1:1)</text>
-  <text x="32" y="973" font-family="Arial" font-size="11">FK UNIQUE listing_id : INTEGER -&gt; listings (N:1) -&gt; listings (1:1)</text>
+  <text x="32" y="973" font-family="Arial" font-size="11">FK UNIQUE listing_id : INTEGER -&gt; listings (1:1)</text>
   <text x="32" y="996" font-family="Arial" font-size="11">FK buyer_id : INTEGER -&gt; users (N:1)</text>
   <text x="32" y="1019" font-family="Arial" font-size="11">FK seller_id : INTEGER -&gt; users (N:1)</text>
   <text x="32" y="1042" font-family="Arial" font-size="13">title : VARCHAR(100)</text>

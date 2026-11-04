@@ -1,8 +1,5 @@
 """Shared pytest fixtures: runs the real Flask app on a local port for HTTP tests."""
-import json
 import threading
-import urllib.error
-import urllib.request
 
 import pytest
 
@@ -11,6 +8,7 @@ from werkzeug.serving import make_server
 from db import connect, init_db
 
 from main import app
+from tests.conftest import send_request
 
 
 @pytest.fixture(name="database")
@@ -52,19 +50,7 @@ def api_fixture(base_url, database):
     app.config["DATABASE"] = str(database)
 
     def send(method, path, body=None):
-        """Send an HTTP request and return (status_code, json_body)."""
-        data = None
-        headers = {}
-        if body is not None:
-            data = json.dumps(body).encode("utf-8")
-            headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(
-            base_url + path, data=data, headers=headers, method=method
-        )
-        try:
-            with urllib.request.urlopen(request) as response:
-                return response.status, json.loads(response.read())
-        except urllib.error.HTTPError as error:
-            return error.code, json.loads(error.read())
+        """Adapt relative paths to the shared HTTP helper."""
+        return send_request(method, base_url + path, body)
 
     return send

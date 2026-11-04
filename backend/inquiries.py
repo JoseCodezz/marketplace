@@ -32,10 +32,12 @@ def create_inquiry():
             type: integer
             minimum: 1
             example: 1
+            maximum: 9223372036854775807
           buyer_id:
             type: integer
             minimum: 1
             example: 4
+            maximum: 9223372036854775807
           message:
             type: string
             minLength: 1
@@ -87,7 +89,8 @@ def create_inquiry():
         cursor = conn.execute(
             "INSERT INTO inquiries (listing_id, buyer_id, seller_id, message, budget) "
             "VALUES (?, ?, ?, ?, ?)",
-            (data["listing_id"], data["buyer_id"], listing["seller_id"], data["message"], budget))
+            (data["listing_id"], data["buyer_id"], listing["seller_id"], data["message"],
+             float(budget) if budget is not None else None))
     return jsonify(find_inquiry(cursor.lastrowid)), 201
 
 
@@ -104,6 +107,7 @@ def get_inquiry(inquiry_id):
       type: integer
       minimum: 1
       default: 2
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get a purchase request
@@ -133,6 +137,7 @@ def get_my_inquiries():
       type: integer
       minimum: 1
       default: 4
+      maximum: 9223372036854775807
     responses:
       '200':
         description: List a buyer's requests
@@ -165,12 +170,14 @@ def get_seller_inquiries():
       type: integer
       minimum: 1
       default: 3
+      maximum: 9223372036854775807
     - name: listing_id
       in: query
       required: false
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: List requests on a seller's listings
@@ -210,6 +217,7 @@ def get_approved_inquiries():
       type: integer
       minimum: 1
       default: 4
+      maximum: 9223372036854775807
     responses:
       '200':
         description: List approved requests
@@ -247,6 +255,7 @@ def update_inquiry_status(inquiry_id):
       type: integer
       minimum: 1
       default: 2
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true
@@ -278,8 +287,9 @@ def update_inquiry_status(inquiry_id):
         description: Resource not found.
         schema:
           $ref: '#/definitions/Error'
-    description: Approval rejects other pending requests for the listing. Another approved
-      buyer or an existing order prevents a new approval. Changes are committed together.
+    description: Approval rejects other pending requests for the listing. An unavailable
+      listing, another approved buyer, or an existing order prevents a new approval.
+      Changes are committed together.
     """
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or data.get("status") not in ("approved", "rejected"):
@@ -293,6 +303,9 @@ def update_inquiry_status(inquiry_id):
                  (inquiry["listing_id"],), one=True):
             return jsonify(error="Listing already has an order"), 409
         if data["status"] == "approved":
+            listing = find_listing(inquiry["listing_id"])
+            if listing["status"] != "available":
+                return jsonify(error="Listing is not available"), 409
             other = query("SELECT inquiry_id FROM inquiries WHERE listing_id = ? "
                           "AND status = 'approved' AND inquiry_id != ?",
                           (inquiry["listing_id"], inquiry_id), one=True)

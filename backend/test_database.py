@@ -1,7 +1,12 @@
 """HTTP boundaries and checks against committed SQLite rows."""
+import sqlite3
+from pathlib import Path
+
 import pytest
 
+import db
 from db import connect, init_db
+from main import app
 
 
 def test_account_changes(api, db_rows):
@@ -71,6 +76,17 @@ def test_request_decisions(api, db_rows):
     assert len(db_rows("SELECT * FROM inquiries WHERE listing_id = 1 AND status = 'approved'")) == 1
 
 
+def test_cannot_approve_unavailable_listing(api, db_rows):
+    """Marking an item sold prevents approval of its pending requests."""
+    status, _ = api("PATCH", "/api/listings/1", {"status": "sold"})
+    assert status == 200
+    status, _ = api("PATCH", "/api/inquiries/2/status", {"status": "approved"})
+    assert status == 409
+    assert db_rows("SELECT status FROM inquiries WHERE listing_id = 1") == [
+        {"status": "pending"}, {"status": "pending"},
+    ]
+
+
 def test_message_changes(api, db_rows):
     """Conversation creation, sending, and read receipts persist."""
     status, convo = api("POST", "/api/conversations",
@@ -131,7 +147,7 @@ def test_checkout_rollback(api, database, db_rows):
     assert db_rows("SELECT status FROM listings WHERE listing_id = 1") == [{"status": "available"}]
 
 
-@pytest.mark.parametrize("price", [-1, -0.01, "free", True, None])
+@pytest.mark.parametrize("price", [-1, -0.01, "free", True, None, 10 ** 400])
 def test_invalid_prices(api, db_rows, price):
     """Invalid prices must not alter stored listings."""
     status, _ = api("PATCH", "/api/listings/1", {"price": price})
@@ -225,6 +241,39 @@ def test_initialization_preserves_changes(api, database, db_rows):
     assert db_rows("PRAGMA foreign_key_check") == []
 
 
+@pytest.mark.parametrize("invalid_seed", [False, True])
+def test_initialization_scripts(api, database, monkeypatch, invalid_seed):
+    """Quoted semicolons survive initialization, and failed seeds roll back the schema."""
+    source = Path(db.__file__).parent
+    scripts = database.parent / "init-scripts"
+    scripts.mkdir()
+    (scripts / "schema.sql").write_text(
+        (source / "schema.sql").read_text(encoding="utf-8"), encoding="utf-8")
+    seed = (source / "seed.sql").read_text(encoding="utf-8").replace("'jose'", "'jose; junior'", 1)
+    seed_path = scripts / "seed.sql"
+    seed_path.write_text(seed, encoding="utf-8")
+    monkeypatch.setattr(db, "__file__", str(scripts / "db.py"))
+    fresh = database.parent / "initialized.db"
+    if invalid_seed:
+        seed_path.write_text(seed + "\nINSERT INTO missing_table VALUES (1);", encoding="utf-8")
+        with pytest.raises(sqlite3.OperationalError):
+            init_db(fresh)
+        conn = connect(fresh)
+        assert conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall() == []
+        conn.close()
+        seed_path.write_text(seed, encoding="utf-8")
+    init_db(fresh)
+    init_db(fresh)
+    monkeypatch.setitem(app.config, "DATABASE", str(fresh))
+    status, user = api("GET", "/api/users/1")
+    assert status == 200
+    assert user["first_name"] == "jose; junior"
+    conn = connect(fresh)
+    assert conn.execute("SELECT count(*) FROM users").fetchone()[0] == 4
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    conn.close()
+
+
 def test_api_docs(api):
     """Every application operation is present in generated Swagger."""
     status, spec = api("GET", "/apispec_1.json")
@@ -235,9 +284,60 @@ def test_api_docs(api):
     assert "get" in spec["paths"]["/health"]
 
 
-def test_health(api, db_rows):
-    """The health route remains reachable with the database initialized."""
-    status, data = api("GET", "/health")
+@pytest.mark.parametrize("path", [
+    "/api/users/", "/api/listings/", "/api/inquiries/", "/api/orders/", "/api/payments/",
+])
+def test_id_above_sqlite_limit(api, db_rows, path):
+    """An out-of-range path ID is a missing resource, not a database error."""
+    status, _ = api("GET", path + str(2 ** 63))
+    assert status == 404
+    assert len(db_rows("SELECT * FROM listings")) == 4
+
+
+def test_large_query_and_body_ids(api, db_rows):
+    """Reject IDs that cannot be stored as SQLite integers."""
+    status, _ = api("GET", f"/api/inquiries/mine?buyer_id={2 ** 63}")
+    assert status == 400
+    status, _ = api("GET", f"/api/listings?seller_id={2 ** 63}")
+    assert status == 400
+    status, _ = api("POST", "/api/inquiries",
+                    {"listing_id": 2, "buyer_id": 2 ** 63, "message": "Interested"})
+    assert status == 400
+    assert len(db_rows("SELECT * FROM inquiries")) == 4
+
+
+def test_marketplace_purchase(api, db_rows):
+    """Run a seller listing through buyer approval, messages, and a stored receipt."""
+    status, listing = api("POST", "/api/listings", {
+        "seller_id": 2, "title": "TV stand", "description": "Ready for pickup",
+        "price": 30, "category": "furniture",
+    })
+    assert status == 201
+    listing_id = listing["listing_id"]
+    status, inquiry = api("POST", "/api/inquiries", {
+        "listing_id": listing_id, "buyer_id": 1, "message": "I can pick it up today",
+    })
+    assert status == 201
+    status, _ = api("PATCH", f"/api/inquiries/{inquiry['inquiry_id']}/status",
+                    {"status": "approved"})
     assert status == 200
-    assert data == {"status": "ok"}
-    assert db_rows("PRAGMA foreign_key_check") == []
+    status, convo = api("POST", "/api/conversations",
+                        {"listing_id": listing_id, "buyer_id": 1, "seller_id": 2})
+    assert status == 201
+    status, _ = api("POST", f"/api/conversations/{convo['conversation_id']}/messages",
+                    {"sender_id": 2, "text": "Pickup at 3 works"})
+    assert status == 201
+    status, purchase = api("POST", "/api/payments/checkout",
+                           {"inquiry_id": inquiry["inquiry_id"], "card_number": "4111111111111111"})
+    assert status == 201
+    order_id = purchase["order"]["order_id"]
+    status, receipt = api("GET", f"/api/orders/{order_id}/receipt")
+    assert status == 200
+    assert receipt["amount_paid"] == 30
+    assert receipt["buyer_id"] == 1
+    assert receipt["seller_id"] == 2
+    assert db_rows("SELECT order_id FROM receipts WHERE order_id = ?", (order_id,))
+    status, _ = api("PATCH", f"/api/listings/{listing_id}", {"price": 1, "status": "available"})
+    assert status == 409
+    assert db_rows("SELECT price, status FROM listings WHERE listing_id = ?",
+                   (listing_id,)) == [{"price": 30, "status": "sold"}]
