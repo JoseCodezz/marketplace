@@ -65,6 +65,7 @@ def get_listings():
       type: integer
       minimum: 1
       default: 3
+      maximum: 9223372036854775807
     - name: category
       in: query
       required: false
@@ -99,7 +100,8 @@ def get_listings():
     for field, kind in (("seller_id", int), ("max_price", float)):
         value = request.args.get(field, type=kind)
         if field in request.args:
-            if value is None or not number(value):
+            valid = record_id(value) if field == "seller_id" else number(value)
+            if not valid:
                 return jsonify(error=f"Invalid {field}"), 400
             clauses.append("l.seller_id = ?" if field == "seller_id" else "l.price <= ?")
             values.append(value)
@@ -130,6 +132,7 @@ def get_listing(listing_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get one listing
@@ -163,6 +166,7 @@ def create_listing():
             type: integer
             minimum: 1
             example: 3
+            maximum: 9223372036854775807
           title:
             type: string
             minLength: 1
@@ -226,7 +230,7 @@ def create_listing():
         cursor = conn.execute(
             "INSERT INTO listings (seller_id, title, description, price, category, condition) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (data["seller_id"], data["title"], data["description"], data["price"],
+            (data["seller_id"], data["title"], data["description"], float(data["price"]),
              data["category"], data.get("condition", "used")))
         listing_id = cursor.lastrowid
         set_tags(conn, listing_id, data.get("tags", []))
@@ -246,6 +250,7 @@ def update_listing(listing_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true
@@ -303,7 +308,7 @@ def update_listing(listing_id):
         schema:
           $ref: '#/definitions/Error'
     description: Nonempty JSON body. seller_id and listing_id are ignored. Tags replace the
-      existing tag links.
+      existing tag links. Listings with completed orders cannot be edited.
     """
     updates = request.get_json(silent=True)
     error = listing_error(updates)
@@ -312,10 +317,14 @@ def update_listing(listing_id):
     if find_listing(listing_id) is None:
         return jsonify(error="NOT FOUND"), 404
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if query("SELECT order_id FROM orders WHERE listing_id = ?", (listing_id,), one=True):
+            return jsonify(error="Listing already has an order"), 409
         for key in EDITABLE_FIELDS:
             if key in updates:
+                value = float(updates[key]) if key == "price" else updates[key]
                 conn.execute(f"UPDATE listings SET {key} = ? WHERE listing_id = ?",
-                             (updates[key], listing_id))
+                             (value, listing_id))
         if "tags" in updates:
             set_tags(conn, listing_id, updates["tags"])
     return jsonify(find_listing(listing_id)), 200
@@ -334,6 +343,7 @@ def delete_listing(listing_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Delete a listing
@@ -370,6 +380,7 @@ def get_listing_images(listing_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get listing image URLs
@@ -399,6 +410,7 @@ def add_listing_image(listing_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true

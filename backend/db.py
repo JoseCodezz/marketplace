@@ -22,14 +22,12 @@ def init_db(path=DB_PATH):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(path)) as conn:
         with conn:
-            conn.execute("BEGIN IMMEDIATE")
             if conn.execute("SELECT name FROM sqlite_master WHERE name = 'users'").fetchone():
                 return
-            for filename in ("schema.sql", "seed.sql"):
-                sql = Path(__file__).with_name(filename).read_text(encoding="utf-8")
-                for statement in sql.split(";"):
-                    if statement.strip():
-                        conn.execute(statement)
+            scripts = [Path(__file__).with_name(name).read_text(encoding="utf-8")
+                       for name in ("schema.sql", "seed.sql")]
+            # executescript commits pending transactions, so BEGIN belongs inside the script.
+            conn.executescript("BEGIN IMMEDIATE;\n" + "\n".join(scripts) + "\nCOMMIT;")
 
 
 def get_db():

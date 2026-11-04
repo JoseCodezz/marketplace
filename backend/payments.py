@@ -58,6 +58,7 @@ def checkout():
             type: integer
             minimum: 1
             example: 2
+            maximum: 9223372036854775807
           card_number:
             type: string
             pattern: '[0-9]{16}'
@@ -127,6 +128,7 @@ def get_payment(payment_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get a payment record
@@ -161,6 +163,7 @@ def payment_webhook():
             type: integer
             minimum: 1
             example: 1
+            maximum: 9223372036854775807
           status:
             type: string
             minLength: 1

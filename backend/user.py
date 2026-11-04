@@ -26,6 +26,7 @@ def get_user(user_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     responses:
       '200':
         description: Get a public user
@@ -55,6 +56,7 @@ def update_user(user_id):
       type: integer
       minimum: 1
       default: 1
+      maximum: 9223372036854775807
     - name: body
       in: body
       required: true

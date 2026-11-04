@@ -40,6 +40,9 @@ The API runs at http://localhost:5001. Open http://localhost:5001/apidocs to vie
 the generated Swagger documentation and try the endpoints. The seeded login is
 `jp@uconn.edu` with password `hashed_pw_1`.
 
+Login checks the stored credentials but does not create a session. Checkout
+records a payment in SQLite without charging a payment provider.
+
 ## Run with Docker
 
 Start Docker Desktop with Linux containers, then run these commands from the
