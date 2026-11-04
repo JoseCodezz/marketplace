@@ -1,109 +1,136 @@
-"""auth endpoints for marketplace API"""
+"""Account endpoints."""
 from flask import Blueprint, jsonify, request
-from user import USERS, public_user
 
+from db import get_db, query
+from user import public_user
+from validation import text
 
 auth_bp = Blueprint("auth", __name__)
+REQUIRED_FIELDS = ("first_name", "last_name", "email", "password")
 
-REQUIRED_FIELDS = ["first_name", "last_name", "email", "password"]
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    """login with credentials
+    """Check credentials.
     ---
     tags:
-      - Auth
+    - Auth
     parameters:
-      - name: body
-        in: body
-        required: true
-        schema:
-          type: object
-          required:
-            - email
-            - password
-          properties:
-            email:
-              type: string
-            password:
-              type: string
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          email:
+            type: string
+            minLength: 1
+            example: sam@example.com
+          password:
+            type: string
+            minLength: 1
+            example: example-password
+        required:
+        - email
+        - password
     responses:
-      200:
-        description: Login successful, returns the user without password_hash
-      400:
-        description: Email or password missing
-      401:
-        description: Invalid email or password
+      '200':
+        description: Check credentials
+        schema:
+          $ref: '#/definitions/User'
+      '401':
+        description: Invalid email or password.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: 'Returns the public user without creating a session. Seed login: jp@uconn.edu
+      / hashed_pw_1.'
     """
-    login_info = request.get_json(silent=True)
-    if not login_info or "email" not in login_info or "password" not in login_info:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(text(data.get(key)) for key in ("email", "password")):
         return jsonify(error="Email and Password are required"), 400
-    for user in USERS:
-        if (user["email"] == login_info["email"] and
-            user["password_hash"] == login_info["password"]):
-            return jsonify(public_user(user)), 200
-    return jsonify(error="Invalid Email or Password"), 401
+    user = query("SELECT * FROM users WHERE email = ? AND password_hash = ?",
+                 (data["email"], data["password"]), one=True)
+    if user is None:
+        return jsonify(error="Invalid Email or Password"), 401
+    return jsonify(public_user(user)), 200
 
 
 @auth_bp.route("/register", methods=["POST"])
 def register():
-    """register account
+    """Register an account.
     ---
     tags:
-      - Auth
+    - Auth
     parameters:
-      - name: body
-        in: body
-        required: true
-        schema:
-          type: object
-          required:
-            - first_name
-            - last_name
-            - email
-            - password
-          properties:
-            first_name:
-              type: string
-            last_name:
-              type: string
-            email:
-              type: string
-            password:
-              type: string
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          first_name:
+            type: string
+            minLength: 1
+            example: Sam
+          last_name:
+            type: string
+            minLength: 1
+            example: Lee
+          email:
+            type: string
+            minLength: 1
+            example: sam@example.com
+          password:
+            type: string
+            minLength: 1
+            example: example-password
+        required:
+        - first_name
+        - last_name
+        - email
+        - password
     responses:
-      201:
-        description: Account created, returns the new user without password_hash
-      400:
-        description: One or more required fields missing
-      409:
-        description: Email already registered"""
-    register_info = request.get_json(silent=True)
-    if (not register_info or
-        not all(field in register_info for field in REQUIRED_FIELDS)):
+      '201':
+        description: Register an account
+        schema:
+          $ref: '#/definitions/User'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Stores the account in SQLite. Returns public fields only.
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(text(data.get(key)) for key in REQUIRED_FIELDS):
         return jsonify(error="First name, last name, email, and password are required"), 400
+    with get_db() as conn:
+        cursor = conn.execute(
+            "INSERT INTO users (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)",
+            tuple(data[key] for key in REQUIRED_FIELDS))
+    user = query("SELECT * FROM users WHERE user_id = ?", (cursor.lastrowid,), one=True)
+    return jsonify(public_user(user)), 201
 
-    for user in USERS:
-        if user["email"] == register_info["email"]:
-            return jsonify(error="Email already registered."), 409
-    new_id = max((user["user_id"] for user in USERS), default=0) + 1
-    new_user = {
-        "user_id": new_id,
-        "first_name": register_info["first_name"],
-        "last_name": register_info["last_name"],
-        "email": register_info["email"],
-        "password_hash": register_info["password"],
-    }
-    USERS.append(new_user)
-    return jsonify(public_user(new_user)), 201
 
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
-    """logout of current account
+    """Acknowledge logout.
     ---
     tags:
-      - Auth
+    - Auth
+    parameters: []
     responses:
-      200:
-        description: Logged out successfully"""
+      '200':
+        description: Acknowledge logout
+        schema:
+          $ref: '#/definitions/Notice'
+    description: No session is maintained.
+    """
     return jsonify(message="Logged out successfully"), 200

@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 venv/
 backend/dev_app.py
+backend/marketplace.db
+backend/marketplace.db-journal
+.pytest_cache/

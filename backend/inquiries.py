@@ -1,76 +1,119 @@
-"""inquiry (purchase request) endpoints for marketplace API"""
+"""Purchase request endpoints."""
 from flask import Blueprint, jsonify, request
+
+from db import get_db, query
 from listings import find_listing
+from validation import number, record_id, text
 
 inquiries_bp = Blueprint("inquiries", __name__)
-
-INQUIRIES = [
-    {"inquiry_id": 1,
-     "listing_id": 1,
-     "buyer_id": 1,
-     "seller_id": 3,
-     "message": "Is the couch still available?",
-     "budget": 80.0,
-     "status": "pending"},
-    {"inquiry_id": 2,
-     "listing_id": 1,
-     "buyer_id": 4,
-     "seller_id": 3,
-     "message": "I can pay full price and pick it up tomorrow",
-     "budget": 89.0,
-     "status": "pending"},
-    {"inquiry_id": 3,
-     "listing_id": 4,
-     "buyer_id": 3,
-     "seller_id": 2,
-     "message": "Looking for a TV stand for my apartment",
-     "budget": None,
-     "status": "approved"},
-    {"inquiry_id": 4,
-     "listing_id": 3,
-     "buyer_id": 1,
-     "seller_id": 2,
-     "message": "Would you take 10 for the lamp?",
-     "budget": 10.0,
-     "status": "rejected"}
-]
-REQUIRED_FIELDS = ["listing_id", "buyer_id", "message"]
-VALID_STATUSES = ["approved", "rejected"]
+INQUIRY_FIELDS = "inquiry_id, listing_id, buyer_id, seller_id, message, budget, status"
 
 
 def find_inquiry(inquiry_id):
-    """return the inquiry with the given id, or None if it does not exist."""
-    return next((inq for inq in INQUIRIES if inq["inquiry_id"] == inquiry_id), None)
+    """Load a purchase request."""
+    return query(f"SELECT {INQUIRY_FIELDS} FROM inquiries WHERE inquiry_id = ?",
+                 (inquiry_id,), one=True)
 
 
 @inquiries_bp.route("", methods=["POST"])
 def create_inquiry():
-    """submit a purchase request for a listing, with an optional budget."""
-    inquiry_info = request.get_json(silent=True)
-    if not inquiry_info or not all(field in inquiry_info for field in REQUIRED_FIELDS):
+    """Submit a purchase request.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          listing_id:
+            type: integer
+            minimum: 1
+            example: 1
+          buyer_id:
+            type: integer
+            minimum: 1
+            example: 4
+          message:
+            type: string
+            minLength: 1
+            example: Interested
+          budget:
+            type: number
+            minimum: 0
+            x-nullable: true
+            example: 80
+        required:
+        - listing_id
+        - buyer_id
+        - message
+    responses:
+      '201':
+        description: Submit a purchase request
+        schema:
+          $ref: '#/definitions/Inquiry'
+      '404':
+        description: Listing not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: 'seller_id comes from the listing. Default budget: null; status: pending.
+      Budget is informational; checkout uses listing price.'
+    """
+    data = request.get_json(silent=True)
+    if (not isinstance(data, dict) or not text(data.get("message"))
+            or not all(record_id(data.get(key)) for key in ("listing_id", "buyer_id"))):
         return jsonify(error="listing_id, buyer_id, and message are required"), 400
-    budget = inquiry_info.get("budget")
-    if budget is not None and (not isinstance(budget, (int, float)) or budget < 0):
-        return jsonify(error="Budget must be a positive number"), 400
-    listing = find_listing(inquiry_info["listing_id"])
+    budget = data.get("budget")
+    if budget is not None and not number(budget):
+        return jsonify(error="Budget must be a nonnegative number"), 400
+    listing = find_listing(data["listing_id"])
     if listing is None:
         return jsonify(error="Listing not found"), 404
-    new_inquiry = {
-        "inquiry_id": max((inq["inquiry_id"] for inq in INQUIRIES), default=0) + 1,
-        "listing_id": listing["listing_id"],
-        "buyer_id": inquiry_info["buyer_id"],
-        "seller_id": listing["seller_id"],
-        "message": inquiry_info["message"],
-        "budget": None if budget is None else float(budget),
-        "status": "pending",
-    }
-    INQUIRIES.append(new_inquiry)
-    return jsonify(new_inquiry), 201
+    if query("SELECT user_id FROM users WHERE user_id = ?", (data["buyer_id"],), one=True) is None:
+        return jsonify(error="Buyer not found"), 404
+    if listing["status"] != "available":
+        return jsonify(error="Listing is not available"), 409
+    with get_db() as conn:
+        cursor = conn.execute(
+            "INSERT INTO inquiries (listing_id, buyer_id, seller_id, message, budget) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (data["listing_id"], data["buyer_id"], listing["seller_id"], data["message"], budget))
+    return jsonify(find_inquiry(cursor.lastrowid)), 201
 
 
 @inquiries_bp.route("/<int:inquiry_id>", methods=["GET"])
 def get_inquiry(inquiry_id):
-    """return one inquiry by id."""
+    """Get a purchase request.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: inquiry_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 2
+    responses:
+      '200':
+        description: Get a purchase request
+        schema:
+          $ref: '#/definitions/Inquiry'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     inquiry = find_inquiry(inquiry_id)
     if inquiry is None:
         return jsonify(error="NOT FOUND"), 404
@@ -79,50 +122,185 @@ def get_inquiry(inquiry_id):
 
 @inquiries_bp.route("/mine", methods=["GET"])
 def get_my_inquiries():
-    """return every inquiry a buyer has submitted."""
+    """List a buyer's requests.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: buyer_id
+      in: query
+      required: true
+      type: integer
+      minimum: 1
+      default: 4
+    responses:
+      '200':
+        description: List a buyer's requests
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Inquiry'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     buyer_id = request.args.get("buyer_id", type=int)
-    if buyer_id is None:
+    if not record_id(buyer_id):
         return jsonify(error="buyer_id is required"), 400
-    return jsonify([inq for inq in INQUIRIES if inq["buyer_id"] == buyer_id]), 200
+    return jsonify(query(f"SELECT {INQUIRY_FIELDS} FROM inquiries WHERE buyer_id = ? "
+                         "ORDER BY inquiry_id", (buyer_id,))), 200
 
 
 @inquiries_bp.route("/seller", methods=["GET"])
 def get_seller_inquiries():
-    """return every inquiry on a seller's listings, optionally for one listing."""
+    """List requests on a seller's listings.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: seller_id
+      in: query
+      required: true
+      type: integer
+      minimum: 1
+      default: 3
+    - name: listing_id
+      in: query
+      required: false
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: List requests on a seller's listings
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Inquiry'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     seller_id = request.args.get("seller_id", type=int)
-    if seller_id is None:
-        return jsonify(error="seller_id is required"), 400
-    results = [inq for inq in INQUIRIES if inq["seller_id"] == seller_id]
     listing_id = request.args.get("listing_id", type=int)
+    if not record_id(seller_id):
+        return jsonify(error="seller_id is required"), 400
+    if "listing_id" in request.args and not record_id(listing_id):
+        return jsonify(error="Invalid listing_id"), 400
+    sql = f"SELECT {INQUIRY_FIELDS} FROM inquiries WHERE seller_id = ?"
+    values = [seller_id]
     if listing_id is not None:
-        results = [inq for inq in results if inq["listing_id"] == listing_id]
-    return jsonify(results), 200
+        sql += " AND listing_id = ?"
+        values.append(listing_id)
+    return jsonify(query(sql + " ORDER BY inquiry_id", values)), 200
 
 
 @inquiries_bp.route("/approved", methods=["GET"])
 def get_approved_inquiries():
-    """return approved inquiries, optionally only for one buyer."""
-    results = [inq for inq in INQUIRIES if inq["status"] == "approved"]
+    """List approved requests.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: buyer_id
+      in: query
+      required: false
+      type: integer
+      minimum: 1
+      default: 4
+    responses:
+      '200':
+        description: List approved requests
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Inquiry'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Without buyer_id, returns all approved requests.
+    """
     buyer_id = request.args.get("buyer_id", type=int)
+    if "buyer_id" in request.args and not record_id(buyer_id):
+        return jsonify(error="Invalid buyer_id"), 400
+    sql = f"SELECT {INQUIRY_FIELDS} FROM inquiries WHERE status = 'approved'"
+    values = []
     if buyer_id is not None:
-        results = [inq for inq in results if inq["buyer_id"] == buyer_id]
-    return jsonify(results), 200
+        sql += " AND buyer_id = ?"
+        values.append(buyer_id)
+    return jsonify(query(sql + " ORDER BY inquiry_id", values)), 200
 
 
 @inquiries_bp.route("/<int:inquiry_id>/status", methods=["PATCH"])
 def update_inquiry_status(inquiry_id):
-    """approve or reject an inquiry. approving one rejects the other pending
-    inquiries on the same listing, since the seller picks one buyer."""
-    status_info = request.get_json(silent=True)
-    if not status_info or status_info.get("status") not in VALID_STATUSES:
+    """Approve or reject a request.
+    ---
+    tags:
+    - Inquiries
+    parameters:
+    - name: inquiry_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 2
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          status:
+            type: string
+            minLength: 1
+            enum:
+            - approved
+            - rejected
+        required:
+        - status
+    responses:
+      '200':
+        description: Approve or reject a request
+        schema:
+          $ref: '#/definitions/Inquiry'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Approval rejects other pending requests for the listing. Another approved
+      buyer or an existing order prevents a new approval. Changes are committed together.
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("status") not in ("approved", "rejected"):
         return jsonify(error="status must be approved or rejected"), 400
-    inquiry = find_inquiry(inquiry_id)
-    if inquiry is None:
-        return jsonify(error="NOT FOUND"), 404
-    inquiry["status"] = status_info["status"]
-    if inquiry["status"] == "approved":
-        for other in INQUIRIES:
-            if (other["listing_id"] == inquiry["listing_id"]
-                    and other["status"] == "pending"):
-                other["status"] = "rejected"
-    return jsonify(inquiry), 200
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        inquiry = find_inquiry(inquiry_id)
+        if inquiry is None:
+            return jsonify(error="NOT FOUND"), 404
+        if query("SELECT order_id FROM orders WHERE listing_id = ?",
+                 (inquiry["listing_id"],), one=True):
+            return jsonify(error="Listing already has an order"), 409
+        if data["status"] == "approved":
+            other = query("SELECT inquiry_id FROM inquiries WHERE listing_id = ? "
+                          "AND status = 'approved' AND inquiry_id != ?",
+                          (inquiry["listing_id"], inquiry_id), one=True)
+            if other:
+                return jsonify(error="Another buyer is already approved"), 409
+            conn.execute("UPDATE inquiries SET status = 'rejected' WHERE listing_id = ? "
+                         "AND status = 'pending' AND inquiry_id != ?",
+                         (inquiry["listing_id"], inquiry_id))
+        conn.execute("UPDATE inquiries SET status = ? WHERE inquiry_id = ?",
+                     (data["status"], inquiry_id))
+    return jsonify(find_inquiry(inquiry_id)), 200
