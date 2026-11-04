@@ -1,81 +1,145 @@
-"""listing (item) endpoints for marketplace API"""
+"""Listing and image endpoints."""
 from flask import Blueprint, jsonify, request
 
-listings_bp = Blueprint("listings", __name__)
+from db import get_db, query
+from validation import number, record_id, text
 
-LISTINGS = [
-    {"listing_id": 1,
-     "seller_id": 3,
-     "title": "Red Couch",
-     "description": "Red three seat couch, used but good, comes with 2 pillows",
-     "price": 89.0,
-     "category": "furniture",
-     "condition": "used",
-     "tags": ["red", "furniture"],
-     "status": "available",
-     "images": ["https://example.com/images/red-couch.jpg"]},
-    {"listing_id": 2,
-     "seller_id": 3,
-     "title": "Wooden Dresser",
-     "description": "Sanded and repainted wooden dresser",
-     "price": 120.0,
-     "category": "furniture",
-     "condition": "refurbished",
-     "tags": ["wood", "furniture"],
-     "status": "available",
-     "images": []},
-    {"listing_id": 3,
-     "seller_id": 2,
-     "title": "Desk Lamp",
-     "description": "Small desk lamp, works perfectly",
-     "price": 15.0,
-     "category": "home",
-     "condition": "used",
-     "tags": ["lamp", "home"],
-     "status": "available",
-     "images": []},
-    {"listing_id": 4,
-     "seller_id": 2,
-     "title": "TV Stand",
-     "description": "Black TV stand with two shelves",
-     "price": 60.0,
-     "category": "furniture",
-     "condition": "used",
-     "tags": ["wood", "furniture"],
-     "status": "sold",
-     "images": []}
-]
-REQUIRED_FIELDS = ["seller_id", "title", "description", "price", "category"]
-EDITABLE_FIELDS = ["title", "description", "price", "category", "condition", "tags", "status"]
+listings_bp = Blueprint("listings", __name__)
+EDITABLE_FIELDS = ("title", "description", "price", "category", "condition", "status")
 
 
 def find_listing(listing_id):
-    """return the listing with the given id, or None if it does not exist."""
-    return next((item for item in LISTINGS if item["listing_id"] == listing_id), None)
+    """Load a listing with its tags and image URLs."""
+    listing = query("SELECT * FROM listings WHERE listing_id = ?", (listing_id,), one=True)
+    if listing:
+        listing["tags"] = [row["name"] for row in query(
+            "SELECT t.name FROM tags t JOIN listing_tags lt ON t.tag_id = lt.tag_id "
+            "WHERE lt.listing_id = ? ORDER BY lt.rowid", (listing_id,))]
+        listing["images"] = [row["image_url"] for row in query(
+            "SELECT image_url FROM listing_images WHERE listing_id = ? ORDER BY image_id",
+            (listing_id,))]
+    return listing
+
+
+def listing_error(data, creating=False):
+    """Check fields before changing a listing."""
+    required = ("title", "description", "category") if creating else ()
+    if (not isinstance(data, dict) or not data
+            or any(key not in data for key in required)):
+        return "Missing required listing fields"
+    if any(not text(data[key]) for key in ("title", "description", "category", "condition")
+           if key in data):
+        return "Listing text fields must be nonempty strings"
+    if (creating or "price" in data) and not number(data.get("price")):
+        return "Price must be a nonnegative number"
+    if creating and not record_id(data.get("seller_id")):
+        return "seller_id must be a positive integer"
+    if "status" in data and data["status"] not in ("available", "sold"):
+        return "status must be available or sold"
+    tags = data.get("tags", [])
+    error = None
+    if not isinstance(tags, list) or any(not text(tag) for tag in tags):
+        error = "tags must be an array of nonempty strings"
+    return error
+
+
+def set_tags(conn, listing_id, tags):
+    """Replace the tag links in the current transaction."""
+    conn.execute("DELETE FROM listing_tags WHERE listing_id = ?", (listing_id,))
+    for tag in dict.fromkeys(tags):
+        conn.execute("INSERT OR IGNORE INTO tags (name) VALUES (?)", (tag,))
+        conn.execute("INSERT INTO listing_tags (listing_id, tag_id) "
+                     "SELECT ?, tag_id FROM tags WHERE name = ?", (listing_id, tag))
 
 
 @listings_bp.route("", methods=["GET"])
 def get_listings():
-    """return all listings, optionally filtered by seller, category, tag, or max price."""
-    results = LISTINGS
-    seller_id = request.args.get("seller_id", type=int)
-    category = request.args.get("category")
-    tag = request.args.get("tag")
-    max_price = request.args.get("max_price", type=float)
-    if seller_id is not None:
-        results = [item for item in results if item["seller_id"] == seller_id]
-    if category:
-        results = [item for item in results if item["category"] == category]
-    if tag:
-        results = [item for item in results if tag in item["tags"]]
-    if max_price is not None:
-        results = [item for item in results if item["price"] <= max_price]
-    return jsonify(results), 200
+    """Browse and filter listings.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: seller_id
+      in: query
+      required: false
+      type: integer
+      minimum: 1
+      default: 3
+    - name: category
+      in: query
+      required: false
+      type: string
+      minLength: 1
+      default: furniture
+    - name: tag
+      in: query
+      required: false
+      type: string
+      minLength: 1
+    - name: max_price
+      in: query
+      required: false
+      type: number
+      minimum: 0
+    responses:
+      '200':
+        description: Browse and filter listings
+        schema:
+          type: array
+          items:
+            $ref: '#/definitions/Listing'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Filters combine with AND. Results include sold listings. Invalid numeric
+      filters return 400.
+    """
+    clauses, values = [], []
+    for field, kind in (("seller_id", int), ("max_price", float)):
+        value = request.args.get(field, type=kind)
+        if field in request.args:
+            if value is None or not number(value):
+                return jsonify(error=f"Invalid {field}"), 400
+            clauses.append("l.seller_id = ?" if field == "seller_id" else "l.price <= ?")
+            values.append(value)
+    if request.args.get("category"):
+        clauses.append("l.category = ?")
+        values.append(request.args["category"])
+    if request.args.get("tag"):
+        clauses.append("EXISTS (SELECT 1 FROM listing_tags lt JOIN tags t ON t.tag_id = lt.tag_id "
+                       "WHERE lt.listing_id = l.listing_id AND t.name = ?)")
+        values.append(request.args["tag"])
+    sql = "SELECT l.listing_id FROM listings l"
+    if clauses:
+        sql += " WHERE " + " AND ".join(clauses)
+    return jsonify([find_listing(row["listing_id"]) for row in
+                    query(sql + " ORDER BY l.listing_id", values)]), 200
 
 
 @listings_bp.route("/<int:listing_id>", methods=["GET"])
 def get_listing(listing_id):
-    """return one listing by id."""
+    """Get one listing.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: Get one listing
+        schema:
+          $ref: '#/definitions/Listing'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     listing = find_listing(listing_id)
     if listing is None:
         return jsonify(error="NOT FOUND"), 404
@@ -84,57 +148,238 @@ def get_listing(listing_id):
 
 @listings_bp.route("", methods=["POST"])
 def create_listing():
-    """create a new listing from the request body."""
-    listing_info = request.get_json(silent=True)
-    if not listing_info or not all(field in listing_info for field in REQUIRED_FIELDS):
-        return jsonify(error="Missing required listing fields"), 400
-    price = listing_info["price"]
-    if not isinstance(price, (int, float)) or price < 0:
-        return jsonify(error="Price must be a positive number"), 400
-    new_listing = {
-        "listing_id": max((item["listing_id"] for item in LISTINGS), default=0) + 1,
-        "seller_id": listing_info["seller_id"],
-        "title": listing_info["title"],
-        "description": listing_info["description"],
-        "price": float(price),
-        "category": listing_info["category"],
-        "condition": listing_info.get("condition", "used"),
-        "tags": listing_info.get("tags", []),
-        "status": "available",
-        "images": [],
-    }
-    LISTINGS.append(new_listing)
-    return jsonify(new_listing), 201
+    """Create a listing.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          seller_id:
+            type: integer
+            minimum: 1
+            example: 3
+          title:
+            type: string
+            minLength: 1
+            example: Bookshelf
+          description:
+            type: string
+            minLength: 1
+            example: Five shelf bookshelf
+          price:
+            type: number
+            minimum: 0
+            example: 40
+          category:
+            type: string
+            minLength: 1
+            example: furniture
+          condition:
+            type: string
+            minLength: 1
+            example: used
+          tags:
+            type: array
+            items:
+              type: string
+              minLength: 1
+            example:
+            - furniture
+        required:
+        - seller_id
+        - title
+        - description
+        - price
+        - category
+    responses:
+      '201':
+        description: Create a listing
+        schema:
+          $ref: '#/definitions/Listing'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Related listing or user not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: 'Default condition: used; tags: []; status: available; images: []. Add picture
+      URLs with the images endpoint.'
+    """
+    data = request.get_json(silent=True)
+    error = listing_error(data, creating=True)
+    if error:
+        return jsonify(error=error), 400
+    if query("SELECT user_id FROM users WHERE user_id = ?", (data["seller_id"],), one=True) is None:
+        return jsonify(error="Seller not found"), 404
+    with get_db() as conn:
+        cursor = conn.execute(
+            "INSERT INTO listings (seller_id, title, description, price, category, condition) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (data["seller_id"], data["title"], data["description"], data["price"],
+             data["category"], data.get("condition", "used")))
+        listing_id = cursor.lastrowid
+        set_tags(conn, listing_id, data.get("tags", []))
+    return jsonify(find_listing(listing_id)), 201
 
 
 @listings_bp.route("/<int:listing_id>", methods=["PATCH"])
 def update_listing(listing_id):
-    """update the editable fields of a listing."""
+    """Edit a listing.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          title:
+            type: string
+            minLength: 1
+            example: Bookshelf
+          description:
+            type: string
+            minLength: 1
+            example: Five shelf bookshelf
+          price:
+            type: number
+            minimum: 0
+            example: 40
+          category:
+            type: string
+            minLength: 1
+            example: furniture
+          condition:
+            type: string
+            minLength: 1
+            example: used
+          tags:
+            type: array
+            items:
+              type: string
+              minLength: 1
+            example:
+            - furniture
+          status:
+            type: string
+            enum:
+            - available
+            - sold
+        required: []
+    responses:
+      '200':
+        description: Edit a listing
+        schema:
+          $ref: '#/definitions/Listing'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Nonempty JSON body. seller_id and listing_id are ignored. Tags replace the
+      existing tag links.
+    """
     updates = request.get_json(silent=True)
-    if not updates:
-        return jsonify(error="no body"), 400
-    listing = find_listing(listing_id)
-    if listing is None:
+    error = listing_error(updates)
+    if error:
+        return jsonify(error=error), 400
+    if find_listing(listing_id) is None:
         return jsonify(error="NOT FOUND"), 404
-    for key, value in updates.items():
-        if key in EDITABLE_FIELDS:
-            listing[key] = value
-    return jsonify(listing), 200
+    with get_db() as conn:
+        for key in EDITABLE_FIELDS:
+            if key in updates:
+                conn.execute(f"UPDATE listings SET {key} = ? WHERE listing_id = ?",
+                             (updates[key], listing_id))
+        if "tags" in updates:
+            set_tags(conn, listing_id, updates["tags"])
+    return jsonify(find_listing(listing_id)), 200
 
 
 @listings_bp.route("/<int:listing_id>", methods=["DELETE"])
 def delete_listing(listing_id):
-    """delete a listing by id."""
-    listing = find_listing(listing_id)
-    if listing is None:
+    """Delete a listing.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: Delete a listing
+        schema:
+          $ref: '#/definitions/Notice'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Listings referenced by inquiries, conversations, or orders return 409. Image
+      and tag links are removed with the listing.
+    """
+    with get_db() as conn:
+        deleted = conn.execute("DELETE FROM listings WHERE listing_id = ?", (listing_id,))
+    if not deleted.rowcount:
         return jsonify(error="NOT FOUND"), 404
-    LISTINGS.remove(listing)
     return jsonify(message="Listing deleted"), 200
 
 
 @listings_bp.route("/<int:listing_id>/images", methods=["GET"])
 def get_listing_images(listing_id):
-    """return the image urls for a listing."""
+    """Get listing image URLs.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: Get listing image URLs
+        schema:
+          $ref: '#/definitions/ListingImages'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    """
     listing = find_listing(listing_id)
     if listing is None:
         return jsonify(error="NOT FOUND"), 404
@@ -143,12 +388,54 @@ def get_listing_images(listing_id):
 
 @listings_bp.route("/<int:listing_id>/images", methods=["POST"])
 def add_listing_image(listing_id):
-    """add an image url to a listing."""
-    image_info = request.get_json(silent=True)
-    if not image_info or "image_url" not in image_info:
+    """Append an image URL.
+    ---
+    tags:
+    - Listings
+    parameters:
+    - name: listing_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          image_url:
+            type: string
+            minLength: 1
+            example: https://example.com/chair.jpg
+        required:
+        - image_url
+    responses:
+      '201':
+        description: Append an image URL
+        schema:
+          $ref: '#/definitions/ListingImages'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Stores a nonempty image_url string. This endpoint does not upload image files.
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not text(data.get("image_url")):
         return jsonify(error="image_url is required"), 400
-    listing = find_listing(listing_id)
-    if listing is None:
+    if find_listing(listing_id) is None:
         return jsonify(error="NOT FOUND"), 404
-    listing["images"].append(image_info["image_url"])
-    return jsonify(listing_id=listing_id, images=listing["images"]), 201
+    with get_db() as conn:
+        conn.execute("INSERT INTO listing_images (listing_id, image_url) VALUES (?, ?)",
+                     (listing_id, data["image_url"]))
+    return jsonify(listing_id=listing_id, images=find_listing(listing_id)["images"]), 201

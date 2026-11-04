@@ -1,90 +1,143 @@
-"""payment endpoints for marketplace API"""
+"""Payment records for checkout and status callbacks."""
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
+
+from db import get_db, query
 from inquiries import find_inquiry
 from listings import find_listing
-from orders import ORDERS, find_order
+from orders import find_order
+from validation import record_id
 
 payments_bp = Blueprint("payments", __name__)
-
-PAYMENTS = [
-    {"payment_id": 1,
-     "order_id": 1,
-     "buyer_id": 3,
-     "amount": 60.0,
-     "method": "card",
-     "card_last_four": "4242",
-     "status": "succeeded"}
-]
-VALID_WEBHOOK_STATUSES = ["succeeded", "failed", "refunded"]
+VALID_WEBHOOK_STATUSES = ("succeeded", "failed", "refunded")
 
 
 def find_payment(payment_id):
-    """return the payment with the given id, or None if it does not exist."""
-    return next((pay for pay in PAYMENTS if pay["payment_id"] == payment_id), None)
+    """Load a payment record."""
+    return query("SELECT * FROM payments WHERE payment_id = ?", (payment_id,), one=True)
 
 
-def checkout_error(checkout_info):
-    """return an (error message, status code) pair if checkout should fail, else None."""
-    if not checkout_info or "inquiry_id" not in checkout_info:
+def checkout_error(data):
+    """Check the request and sale state before recording payment."""
+    if not isinstance(data, dict) or not record_id(data.get("inquiry_id")):
         return "inquiry_id is required", 400
-    card_number = str(checkout_info.get("card_number", ""))
-    if len(card_number) != 16 or not card_number.isdigit():
+    card = data.get("card_number", "")
+    if not isinstance(card, str) or len(card) != 16 or not card.isascii() or not card.isdigit():
         return "card_number must be 16 digits", 400
-    inquiry = find_inquiry(checkout_info["inquiry_id"])
+    inquiry = find_inquiry(data["inquiry_id"])
     if inquiry is None:
         return "Request not found", 404
     if inquiry["status"] != "approved":
         return "Request has not been approved by the seller", 409
-    if any(order["inquiry_id"] == inquiry["inquiry_id"] for order in ORDERS):
+    if query("SELECT order_id FROM orders WHERE listing_id = ?",
+             (inquiry["listing_id"],), one=True):
         return "This request has already been paid for", 409
-    return None
+    listing = find_listing(inquiry["listing_id"])
+    if listing is None or listing["status"] != "available":
+        error = ("Listing is not available", 409)
+    else:
+        error = None
+    return error
 
 
 @payments_bp.route("/checkout", methods=["POST"])
 def checkout():
-    """pay for an approved request. creates a paid order and a payment record."""
-    checkout_info = request.get_json(silent=True)
-    error = checkout_error(checkout_info)
-    if error:
-        return jsonify(error=error[0]), error[1]
-    inquiry = find_inquiry(checkout_info["inquiry_id"])
-    listing = find_listing(inquiry["listing_id"]) or {"title": "Unknown item", "price": 0.0}
-    listing["status"] = "sold"
-    order = {
-        "order_id": max((existing["order_id"] for existing in ORDERS), default=0) + 1,
-        "inquiry_id": inquiry["inquiry_id"],
-        "listing_id": inquiry["listing_id"],
-        "buyer_id": inquiry["buyer_id"],
-        "seller_id": inquiry["seller_id"],
-        "title": listing["title"],
-        "total": listing["price"],
-        "status": "paid",
-        "paid_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
-    payment = {
-        "payment_id": max((existing["payment_id"] for existing in PAYMENTS), default=0) + 1,
-        "order_id": order["order_id"],
-        "buyer_id": inquiry["buyer_id"],
-        "amount": order["total"],
-        "method": "card",
-        "card_last_four": card_number_last_four(checkout_info["card_number"]),
-        "status": "succeeded",
-    }
-    ORDERS.append(order)
-    PAYMENTS.append(payment)
-    return jsonify(order=order, payment=payment), 201
-
-
-def card_number_last_four(card_number):
-    """only keep the last four digits so a full card number is never stored."""
-    return str(card_number)[-4:]
+    """Simulate checkout for an approved request.
+    ---
+    tags:
+    - Payments
+    parameters:
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          inquiry_id:
+            type: integer
+            minimum: 1
+            example: 2
+          card_number:
+            type: string
+            pattern: '[0-9]{16}'
+            description: Fictional test digits only, e.g. 4111111111111111.
+            example: '4111111111111111'
+        required:
+        - inquiry_id
+        - card_number
+    responses:
+      '201':
+        description: Simulate checkout for an approved request
+        schema:
+          $ref: '#/definitions/Checkout'
+      '404':
+        description: Inquiry or listing not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+    description: 'Mock only: use fictional test digits. No provider call or real charge. Creates
+      a paid order and succeeded payment at listing price; listing becomes sold. Stores only
+      the last four digits.'
+    """
+    data = request.get_json(silent=True)
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        error = checkout_error(data)
+        if error:
+            return jsonify(error=error[0]), error[1]
+        inquiry = find_inquiry(data["inquiry_id"])
+        listing = find_listing(inquiry["listing_id"])
+        paid_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        cursor = conn.execute(
+            "INSERT INTO orders (inquiry_id, listing_id, buyer_id, seller_id, title, total, "
+            "status, paid_at) VALUES (?, ?, ?, ?, ?, ?, 'paid', ?)",
+            (inquiry["inquiry_id"], listing["listing_id"], inquiry["buyer_id"],
+             inquiry["seller_id"], listing["title"], listing["price"], paid_at))
+        order_id = cursor.lastrowid
+        cursor = conn.execute(
+            "INSERT INTO payments (order_id, buyer_id, amount, method, card_last_four, status) "
+            "VALUES (?, ?, ?, 'card', ?, 'succeeded')",
+            (order_id, inquiry["buyer_id"], listing["price"], data["card_number"][-4:]))
+        payment_id = cursor.lastrowid
+        conn.execute("INSERT INTO receipts (order_id, receipt_number, issued_at) VALUES (?, ?, ?)",
+                     (order_id, f"R-{order_id:05d}", paid_at))
+        conn.execute("UPDATE listings SET status = 'sold' WHERE listing_id = ?",
+                     (listing["listing_id"],))
+    return jsonify(order=find_order(order_id), payment=find_payment(payment_id)), 201
 
 
 @payments_bp.route("/<int:payment_id>", methods=["GET"])
 def get_payment(payment_id):
-    """return one payment by id."""
+    """Get a payment record.
+    ---
+    tags:
+    - Payments
+    parameters:
+    - name: payment_id
+      in: path
+      required: true
+      type: integer
+      minimum: 1
+      default: 1
+    responses:
+      '200':
+        description: Get a payment record
+        schema:
+          $ref: '#/definitions/Payment'
+      '404':
+        description: Resource not found.
+        schema:
+          $ref: '#/definitions/Error'
+    description: ''
+    """
     payment = find_payment(payment_id)
     if payment is None:
         return jsonify(error="NOT FOUND"), 404
@@ -93,15 +146,64 @@ def get_payment(payment_id):
 
 @payments_bp.route("/webhook", methods=["POST"])
 def payment_webhook():
-    """mock of the payment provider calling back with a new payment status."""
-    event = request.get_json(silent=True)
-    if not event or event.get("status") not in VALID_WEBHOOK_STATUSES:
+    """Simulate a provider status callback.
+    ---
+    tags:
+    - Payments
+    parameters:
+    - name: body
+      in: body
+      required: true
+      schema:
+        type: object
+        properties:
+          payment_id:
+            type: integer
+            minimum: 1
+            example: 1
+          status:
+            type: string
+            minLength: 1
+            enum:
+            - succeeded
+            - failed
+            - refunded
+        required:
+        - payment_id
+        - status
+    responses:
+      '200':
+        description: Simulate a provider status callback
+        schema:
+          $ref: '#/definitions/Webhook'
+      '404':
+        description: Payment not found.
+        schema:
+          $ref: '#/definitions/Error'
+      '400':
+        description: Missing required input, invalid JSON, or invalid input type/format.
+        schema:
+          $ref: '#/definitions/Error'
+      '409':
+        description: Duplicate record or a conflicting database relationship/state.
+        schema:
+          $ref: '#/definitions/Error'
+    description: Unsigned local stub. Updates payment status. Refunded also marks its order
+      refunded; succeeded/failed do not change order status. Do not expose as a real provider
+      webhook.
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("status") not in VALID_WEBHOOK_STATUSES:
         return jsonify(error="status must be succeeded, failed, or refunded"), 400
-    payment = find_payment(event.get("payment_id"))
-    if payment is None:
+    if not record_id(data.get("payment_id")):
         return jsonify(error="Payment not found"), 404
-    payment["status"] = event["status"]
-    order = find_order(payment["order_id"])
-    if order is not None and event["status"] == "refunded":
-        order["status"] = "refunded"
-    return jsonify(received=True, payment=payment), 200
+    with get_db() as conn:
+        payment = find_payment(data["payment_id"])
+        if payment is None:
+            return jsonify(error="Payment not found"), 404
+        conn.execute("UPDATE payments SET status = ? WHERE payment_id = ?",
+                     (data["status"], payment["payment_id"]))
+        if data["status"] == "refunded":
+            conn.execute("UPDATE orders SET status = 'refunded' WHERE order_id = ?",
+                         (payment["order_id"],))
+    return jsonify(received=True, payment=find_payment(payment["payment_id"])), 200

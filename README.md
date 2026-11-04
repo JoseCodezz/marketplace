@@ -5,8 +5,66 @@ Giancarlo Stabler - gis22008
 
 Amareen Singh - ams23015
 
+Rohan Sinha - ros21012
+
 ## Jira Board
 https://uconn-team-k1ef2gis.atlassian.net/jira/software/projects/T27/boards/5/backlog
 
 ## Figma Prototype
 https://www.figma.com/design/hwIRixznQo7lT6uXMw2vxW/Untitled?node-id=0-1&t=oYw6YJs4bUPv1S2e-1 
+
+## Run the backend directly
+
+Use Python 3.12. From the repository root:
+
+```sh
+python -m venv venv
+```
+
+Activate it with `venv\Scripts\activate` on Windows or `source venv/bin/activate`
+on macOS/Linux, then run:
+
+```sh
+python -m pip install -r backend/requirements.txt
+python backend/db.py
+python backend/main.py
+```
+
+The initialization command creates `backend/marketplace.db` from
+`backend/schema.sql` and `backend/seed.sql`. Running it again preserves existing
+records. Server startup also initializes a new database automatically. Set
+`DATABASE_PATH` before starting to use a different file. Database files are not
+committed to Git.
+
+The API runs at http://localhost:5001. Open http://localhost:5001/apidocs to view
+the generated Swagger documentation and try the endpoints. The seeded login is
+`jp@uconn.edu` with password `hashed_pw_1`.
+
+## Run with Docker
+
+Start Docker Desktop with Linux containers, then run these commands from the
+repository root:
+
+```sh
+docker build -t team27-marketplace:Team27 .
+docker run --rm --name team27-api -p 127.0.0.1:5001:5001 -v team27-data:/data team27-marketplace:Team27
+```
+
+The image name and tag include Team27 to identify our team. On first startup the container creates
+and seeds `/data/marketplace.db`. The `team27-data` volume keeps that database
+when the container is stopped or replaced. Subsequent starts preserve its data.
+The API and Swagger URLs are the same as above. Stop the foreground server with
+Ctrl+C before running another server on port 5001.
+
+## Checks
+
+With the virtual environment active:
+
+```sh
+python -m pylint --recursive=y ./backend
+python -m pytest ./backend
+```
+
+Tests send HTTP requests to a local server and use a separate temporary SQLite
+database per test. They do not change the development database. GitHub Actions
+runs these checks on pushes and pull requests to `develop` and `main`.
