@@ -5,6 +5,8 @@ Giancarlo Stabler - gis22008
 
 Amareen Singh - ams23015
 
+Rohan Sinha - ros21012
+
 ## Jira Board
 https://uconn-team-k1ef2gis.atlassian.net/jira/software/projects/T27/boards/5/backlog
 
@@ -44,11 +46,11 @@ Start Docker Desktop with Linux containers, then run these commands from the
 repository root:
 
 ```sh
-docker build -t marketplace:Team27 .
-docker run --rm --name team27-api -p 127.0.0.1:5001:5001 -v team27-data:/data marketplace:Team27
+docker build -t team27-marketplace:Team27 .
+docker run --rm --name team27-api -p 127.0.0.1:5001:5001 -v team27-data:/data team27-marketplace:Team27
 ```
 
-The `Team27` image tag identifies our team. On first startup the container creates
+The image name and tag include Team27 to identify our team. On first startup the container creates
 and seeds `/data/marketplace.db`. The `team27-data` volume keeps that database
 when the container is stopped or replaced. Subsequent starts preserve its data.
 The API and Swagger URLs are the same as above. Stop the foreground server with
