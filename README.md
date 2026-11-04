@@ -58,3 +58,16 @@ and seeds `/data/marketplace.db`. The `team27-data` volume keeps that database
 when the container is stopped or replaced. Subsequent starts preserve its data.
 The API and Swagger URLs are the same as above. Stop the foreground server with
 Ctrl+C before running another server on port 5001.
+
+## Checks
+
+With the virtual environment active:
+
+```sh
+python -m pylint --recursive=y ./backend
+python -m pytest ./backend
+```
+
+Tests send HTTP requests to a local server and use a separate temporary SQLite
+database per test. They do not change the development database. GitHub Actions
+runs these checks on pushes and pull requests to `develop` and `main`.
