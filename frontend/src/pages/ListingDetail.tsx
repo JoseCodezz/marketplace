@@ -24,10 +24,10 @@ function ListingDetail() {
   }
   if (status === 'not-found') {
     return (
-      <div className="container py-4">
+      <main className="container py-4">
         <p>Listing not found.</p>
         <Link to="/listings">Back to listings</Link>
-      </div>
+      </main>
     )
   }
   if (status === 'error' || !listing) {
@@ -35,23 +35,23 @@ function ListingDetail() {
   }
 
   return (
-    <div className="container py-4">
+    <main className="container py-4">
       <Link to="/listings" className="btn btn-outline-secondary mb-3">
         Back to listings
       </Link>
-      <div className="row">
+      <div className="row g-4">
         <div className="col-md-6">
           {listing.images.length > 0 ? (
             listing.images.map((url) => (
               <img key={url} src={url} alt={listing.title} className="img-fluid rounded mb-2" />
             ))
           ) : (
-            <div className="border rounded p-5 text-center text-muted">No photos</div>
+            <div className="ratio ratio-4x3 rounded bg-body-secondary text-secondary"><div className="d-grid align-items-center text-center">No photos</div></div>
           )}
         </div>
         <div className="col-md-6">
           <h1>{listing.title}</h1>
-          <h3>{formatPrice(listing.price)}</h3>
+          <p className="h4">{formatPrice(listing.price)}</p>
           <p>
             <span className="badge bg-secondary me-2">{listing.condition}</span>
             <span className="badge bg-success">{listing.status}</span>
@@ -67,7 +67,7 @@ function ListingDetail() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

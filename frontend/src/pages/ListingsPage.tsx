@@ -17,21 +17,24 @@ export default function ListingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading listings…</p>;
-  if (error) return <p role="alert">Couldn't load listings: {error}</p>;
-  if (listings.length === 0) return <p>No listings yet.</p>;
-
   return (
-    <ul>
-      <div className="listing-grid">
-        {listings.map((l) => (
-          <ListingCard
-            key={l.listing_id}
-            listing={l}
-            onSelect={(listing) => navigate(`/listings/${listing.listing_id}`)}
-          />
-        ))}
-      </div>
-    </ul>
+    <main className="container-fluid marketplace-content py-4">
+      <h1 className="h4 mb-3">Browse listings</h1>
+      {loading && <p role="status">Loading listings…</p>}
+      {error && <p className="alert alert-danger" role="alert">Couldn't load listings: {error}</p>}
+      {!loading && !error && listings.length === 0 && <p>No listings yet.</p>}
+      {!loading && !error && listings.length > 0 && (
+        <ul className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 list-unstyled">
+          {listings.map((listing) => (
+            <li key={listing.listing_id} className="col">
+              <ListingCard
+                listing={listing}
+                onSelect={() => navigate(`/listings/${listing.listing_id}`)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
   );
 }

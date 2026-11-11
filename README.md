@@ -72,49 +72,27 @@ Tests send HTTP requests to a local server and use a separate temporary SQLite
 database per test. They do not change the development database. GitHub Actions
 runs these checks on pushes and pull requests to `develop` and `main`.
 
-## Run with frontend
+## Run the frontend with the backend
 
-## Running the App (Backend + Frontend)
+1. In the first terminal, follow [Run the backend directly](#run-the-backend-directly)
+   or [Run with Docker](#run-with-docker). Leave the server running on port 5001.
+2. In a second terminal, use Node.js 22.13 or later and run from the repository root:
 
-Run the backend and frontend in **two separate terminals**, both starting from the repo root.
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev -- --port 5173 --strictPort
+   ```
 
-### 1. Backend (Flask, port 5001)
+3. Open http://localhost:5173. The home route opens Browse Listings. Click a
+   listing to see its details from the seeded SQLite database.
+4. Open **Login** and enter the seeded email and password above to verify the
+   credentials against Flask. The backend returns the public user without creating
+   an authenticated session.
 
-```bash
-python3 -m venv venv            # first time only
-source venv/bin/activate
-pip install -r backend/requirements.txt   # first time only
-cd backend
-python main.py
-```
+Vite uses `http://localhost:5001` by default. For a different backend, copy
+`frontend/.env.example` to `frontend/.env.local`, change `VITE_API_URL`, and
+restart Vite.
 
-The API runs at http://localhost:5001. Swagger docs are at http://localhost:5001/apidocs.
-
-### 2. Frontend (React + Vite, port 5173)
-
-```bash
-cd frontend
-npm install        # first time only
-npm run dev
-```
-
-Open http://localhost:5173. The frontend calls the backend at `http://localhost:5001` by default.
-To use a different backend URL, create `frontend/.env` with:
-
-```
-VITE_API_URL=http://localhost:5001
-```
-
-### Frontend Tests
-
-```bash
-cd frontend
-npm test              # run unit tests
-npm run coverage      # run tests with a coverage report
-```
-
-### Screens
-
-- `/listings`: browse all listings (fetched from the backend)
-- `/listings/:id`: listing detail page (click any card)
-- `/messages`, `/orders`, `/profile`: placeholder pages, reachable from the navbar
+From `frontend/`, run `npm test`, `npm run coverage`, `npm run lint`, or
+`npm run build`. Messages, Orders, and Profile are placeholder routes.

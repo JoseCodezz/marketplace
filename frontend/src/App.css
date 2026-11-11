@@ -1,54 +1,76 @@
-.listing-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 24px;
-  padding: 24px;
+.marketplace-content {
+  max-width: 96rem;
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }
 
 .listing-card {
-  border: 1px solid #ccc;
-  border-radius: 4px;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .listing-card img,
 .listing-card__placeholder {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  background: #d9d9d9;
-  display: block;
+  background: #dedede;
 }
 
-.listing-card__body { padding: 8px; font-size: 14px; }
-.listing-card__body h3 { margin: 0; font-size: 16px; font-weight: 500; }
-.listing-card__body p { margin: 4px 0; }
-
-.tag {
-  background: #e5e5e5;
-  border-radius: 4px;
-  padding: 1px 6px;
-  margin-left: 4px;
-  font-size: 11px;
+.listing-card__body {
+  font-size: .875rem;
 }
+
+.listing-card__body button {
+  font: inherit;
+}
+
 .navbar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 12px 24px;
-  border-bottom: 1px solid #ccc;
+  justify-content: flex-start;
+  gap: .75rem 1.5rem;
+  padding: .75rem clamp(1rem, 3vw, 2rem);
 }
-.navbar__logo { font-size: 20px; color: #111; text-decoration: none; }
+
+.navbar__logo {
+  color: var(--bs-body-color);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .navbar__search {
-  flex: 1;
-  max-width: 400px;
-  padding: 6px 14px;
-  border: none;
-  border-radius: 999px;
-  background: #e5e5e5;
+  flex: 1 1 10rem;
+  max-width: 25rem;
+  border-radius: var(--bs-border-radius-pill);
+  background: var(--bs-tertiary-bg);
 }
-.navbar__links { margin-left: auto; display: flex; gap: 24px; }
-.navbar__links a { color: #111; text-decoration: none; font-size: 14px; }
-.navbar__links a.active { font-weight: 600; text-decoration: underline; }
-.page { padding: 24px; }
+
+.navbar__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin-left: auto;
+}
+
+.navbar__links a {
+  color: var(--bs-body-color);
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.navbar__links a:hover,
+.navbar__links a.active {
+  text-decoration: underline;
+}
+
+.navbar__links a.active {
+  font-weight: 600;
+}
+
+.login-panel {
+  max-width: 24rem;
+  background: var(--bs-tertiary-bg);
+}
+
+.page {
+  padding: 1.5rem;
+}

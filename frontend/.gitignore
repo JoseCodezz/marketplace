@@ -25,3 +25,8 @@ dist-ssr
 
 # Test coverage output
 coverage
+
+# Local Vite configuration
+.env
+.env.*
+!.env.example
