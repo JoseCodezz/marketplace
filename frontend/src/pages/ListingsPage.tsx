@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getListings } from "../api";
 import type { Listing } from "../types";
+import ListingCard from "../components/ListingCard";
 
 export default function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
@@ -20,9 +21,11 @@ export default function ListingsPage() {
 
   return (
     <ul>
-      {listings.map((l) => (
-        <li key={l.listing_id}>{l.title} — ${l.price}</li>
-      ))}
+      <div className="listing-grid">
+        {listings.map((l) => (
+          <ListingCard key={l.listing_id} listing={l} />
+        ))}
+      </div>
     </ul>
   );
 }
