@@ -71,3 +71,28 @@ python -m pytest ./backend
 Tests send HTTP requests to a local server and use a separate temporary SQLite
 database per test. They do not change the development database. GitHub Actions
 runs these checks on pushes and pull requests to `develop` and `main`.
+
+## Run the frontend with the backend
+
+1. In the first terminal, follow [Run the backend directly](#run-the-backend-directly)
+   or [Run with Docker](#run-with-docker). Leave the server running on port 5001.
+2. In a second terminal, use Node.js 22.13 or later and run from the repository root:
+
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev -- --port 5173 --strictPort
+   ```
+
+3. Open http://localhost:5173. The home route opens Browse Listings. Click a
+   listing to see its details from the seeded SQLite database.
+4. Open **Login** and enter the seeded email and password above to verify the
+   credentials against Flask. The backend returns the public user without creating
+   an authenticated session.
+
+Vite uses `http://localhost:5001` by default. For a different backend, copy
+`frontend/.env.example` to `frontend/.env.local`, change `VITE_API_URL`, and
+restart Vite.
+
+From `frontend/`, run `npm test`, `npm run coverage`, `npm run lint`, or
+`npm run build`. Messages, Orders, and Profile are placeholder routes.

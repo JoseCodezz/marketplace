@@ -1,0 +1,76 @@
+.marketplace-content {
+  max-width: 96rem;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.listing-card {
+  overflow: hidden;
+}
+
+.listing-card img,
+.listing-card__placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #dedede;
+}
+
+.listing-card__body {
+  font-size: .875rem;
+}
+
+.listing-card__body button {
+  font: inherit;
+}
+
+.navbar {
+  justify-content: flex-start;
+  gap: .75rem 1.5rem;
+  padding: .75rem clamp(1rem, 3vw, 2rem);
+}
+
+.navbar__logo {
+  color: var(--bs-body-color);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navbar__search {
+  flex: 1 1 10rem;
+  max-width: 25rem;
+  border-radius: var(--bs-border-radius-pill);
+  background: var(--bs-tertiary-bg);
+}
+
+.navbar__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin-left: auto;
+}
+
+.navbar__links a {
+  color: var(--bs-body-color);
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.navbar__links a:hover,
+.navbar__links a.active {
+  text-decoration: underline;
+}
+
+.navbar__links a.active {
+  font-weight: 600;
+}
+
+.login-panel {
+  max-width: 24rem;
+  background: var(--bs-tertiary-bg);
+}
+
+.page {
+  padding: 1.5rem;
+}
