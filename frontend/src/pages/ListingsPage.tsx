@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getListings } from "../api";
 import type { Listing } from "../types";
 import ListingCard from "../components/ListingCard";
@@ -7,6 +8,7 @@ export default function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     getListings()
@@ -23,7 +25,11 @@ export default function ListingsPage() {
     <ul>
       <div className="listing-grid">
         {listings.map((l) => (
-          <ListingCard key={l.listing_id} listing={l} />
+          <ListingCard
+            key={l.listing_id}
+            listing={l}
+            onSelect={(listing) => navigate(`/listings/${listing.listing_id}`)}
+          />
         ))}
       </div>
     </ul>
