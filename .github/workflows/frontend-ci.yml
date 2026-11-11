@@ -1,0 +1,33 @@
+name: Frontend CI
+
+# Separate from the backend pipeline (ci.yml). Runs only for pushes to develop or main
+# that change something under frontend/.
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "frontend/**"
+
+jobs:
+  frontend:
+    runs-on: [self-hosted, linux]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests with coverage
+        run: npm run coverage
+
+      - name: Build
+        run: npm run build
