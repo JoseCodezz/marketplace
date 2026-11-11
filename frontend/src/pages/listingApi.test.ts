@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { API_URL, fetchListing, formatPrice } from './listingApi'
+import { API_URL } from '../api'
+import { fetchListing, formatPrice } from './listingApi'
 
 function fakeFetch(status: number, body: unknown) {
   return vi.fn().mockResolvedValue({

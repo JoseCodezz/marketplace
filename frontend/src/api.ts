@@ -6,7 +6,6 @@ export async function getListings(): Promise<Listing[]> {
     const res = await fetch(`${API_URL}/api/listings`);
     if(!res.ok) throw new Error(`Failed to load listings (${res.status})`);
     return res.json();
-    
 }
 
 export async function login(email: string, password: string): Promise<{ first_name: string }> {
