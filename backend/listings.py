@@ -82,6 +82,11 @@ def get_listings():
       required: false
       type: number
       minimum: 0
+    - name: q
+      in: query
+      required: false
+      type: string
+      description: Text to match in the title or description
     responses:
       '200':
         description: Browse and filter listings
@@ -112,6 +117,10 @@ def get_listings():
         clauses.append("EXISTS (SELECT 1 FROM listing_tags lt JOIN tags t ON t.tag_id = lt.tag_id "
                        "WHERE lt.listing_id = l.listing_id AND t.name = ?)")
         values.append(request.args["tag"])
+    search = request.args.get("q", "").strip()
+    if search:
+        clauses.append("(l.title LIKE ? OR l.description LIKE ?)")
+        values.extend([f"%{search}%", f"%{search}%"])
     sql = "SELECT l.listing_id FROM listings l"
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
