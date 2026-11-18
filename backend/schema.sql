@@ -94,3 +94,10 @@ CREATE TABLE receipts (
     receipt_number VARCHAR(30) NOT NULL UNIQUE,
     issued_at TIMESTAMP NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token VARCHAR(64) PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP NOT NULL DEFAULT (datetime('now')),
+    expires_at TIMESTAMP NOT NULL
+);
