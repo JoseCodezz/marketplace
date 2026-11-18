@@ -1,8 +1,18 @@
+import { useState } from 'react';
+import { useAuth } from '../auth-context';
 import type { FormEvent } from "react";
 import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const { user, loading, error, signOut } = useAuth();
+  const [pending, setPending] = useState(false);
+  async function handleLogout() {
+    setPending(true);
+    await signOut();
+    setPending(false);
+    navigate('/login');
+  }
   const [searchParams] = useSearchParams();
   const currentSearch = searchParams.get("q") ?? "";
 
@@ -30,7 +40,9 @@ export default function Navbar() {
         <NavLink to="/messages">Messages</NavLink>
         <NavLink to="/orders">Orders</NavLink>
         <NavLink to="/profile">Profile</NavLink>
-        <NavLink to="/login">Login</NavLink>
+        <span role="status">{loading ? "Checking session…" : user ? `Welcome, ${user.first_name}` : ""}</span>
+        {!loading && (user ? <button className="btn btn-outline-secondary btn-sm" disabled={pending} onClick={handleLogout}>{pending ? "Logging out…" : "Log out"}</button> : <><NavLink to="/login">Login</NavLink><NavLink to="/register">Register</NavLink></>)}
+        {error && <span role="alert">{error}</span>}
       </div>
     </nav>
   );

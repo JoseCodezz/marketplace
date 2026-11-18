@@ -37,15 +37,16 @@ describe('getListings', () => {
 
 
 describe('login', () => {
-  it('posts JSON credentials and returns the public user', async () => {
+  it('posts JSON credentials and accepts the login response', async () => {
     const user = { first_name: 'Test' }
     const fetchMock = vi.fn().mockResolvedValue(Response.json(user))
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(login('test@example.com', 'test-password')).resolves.toEqual(user)
+    await expect(login('test@example.com', 'test-password')).resolves.toBeUndefined()
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/auth\/login$/), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: expect.any(Headers),
+      credentials: 'include',
       body: JSON.stringify({ email: 'test@example.com', password: 'test-password' }),
     })
   })

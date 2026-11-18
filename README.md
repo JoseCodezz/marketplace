@@ -99,3 +99,10 @@ restart Vite.
 
 From `frontend/`, run `npm test`, `npm run coverage`, `npm run lint`, or
 `npm run build`. Messages, Orders, and Profile are placeholder routes.
+
+## Milestone 8 authentication frontend
+
+RS's registration, auth context, navbar, and protected routes are documented in
+[the M8 authentication integration notes](docs/milestones/M8/RS-auth.md).
+Registration uses the live API. Authenticated login requires the pending backend
+session and /api/auth/me endpoints; see those notes for the expected contract.

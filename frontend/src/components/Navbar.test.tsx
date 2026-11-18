@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import Navbar from './Navbar.tsx'
+
+vi.mock('../auth-context', () => ({ useAuth: () => ({ user: null, loading: false, error: '', signOut: vi.fn() }) }))
 
 function renderAt(path: string) {
   render(
