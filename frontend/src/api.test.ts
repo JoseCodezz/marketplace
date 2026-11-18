@@ -14,6 +14,20 @@ describe('getListings', () => {
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/listings'))
   })
 
+  it('adds the search term to the URL', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => [] })
+    vi.stubGlobal('fetch', fetchMock)
+    await getListings('red couch')
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/listings\?q=red%20couch$/))
+  })
+
+  it('leaves out q when the search is blank', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => [] })
+    vi.stubGlobal('fetch', fetchMock)
+    await getListings('   ')
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/listings$/))
+  })
+
   it('rejects when the backend returns an error status', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
     vi.stubGlobal('fetch', fetchMock)

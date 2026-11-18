@@ -21,9 +21,9 @@ const listing: Listing = {
   images: [],
 }
 
-function renderPage() {
+function renderPage(path = '/listings') {
   render(
-    <MemoryRouter initialEntries={['/listings']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/listings" element={<ListingsPage />} />
         <Route path="/listings/:id" element={<p>Detail page</p>} />
@@ -63,6 +63,26 @@ describe('ListingsPage', () => {
     mockedGetListings.mockResolvedValue([])
     renderPage()
     expect(await screen.findByText(/no listings yet/i)).toBeInTheDocument()
+  })
+
+  it('loads every listing when there is no search', async () => {
+    mockedGetListings.mockResolvedValue([listing])
+    renderPage()
+    await screen.findByText('Red Couch')
+    expect(mockedGetListings).toHaveBeenCalledWith('')
+  })
+
+  it('passes the search from the URL to the API', async () => {
+    mockedGetListings.mockResolvedValue([listing])
+    renderPage('/listings?q=couch')
+    await screen.findByText('Red Couch')
+    expect(mockedGetListings).toHaveBeenCalledWith('couch')
+  })
+
+  it('says when no listings match the search', async () => {
+    mockedGetListings.mockResolvedValue([])
+    renderPage('/listings?q=zzz')
+    expect(await screen.findByText('No listings match "zzz".')).toBeInTheDocument()
   })
 
   it('goes to the detail page when a card is clicked', async () => {

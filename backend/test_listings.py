@@ -33,6 +33,41 @@ def test_filter_listings_by_tag_and_price(api):
     assert [item["title"] for item in data] == ["Red Couch", "TV Stand"]
 
 
+def test_search_listings_by_title(api):
+    """GET with q only returns listings whose title matches."""
+    status, data = api("GET", "/api/listings?q=couch")
+    assert status == 200
+    assert [item["title"] for item in data] == ["Red Couch"]
+
+
+def test_search_matches_description_ignoring_case(api):
+    """GET with q matches the description and ignores capital letters."""
+    status, data = api("GET", "/api/listings?q=SHELVES")
+    assert status == 200
+    assert [item["title"] for item in data] == ["TV Stand"]
+
+
+def test_search_no_matches(api):
+    """GET with q that matches nothing returns an empty list."""
+    status, data = api("GET", "/api/listings?q=zzz")
+    assert status == 200
+    assert data == []
+
+
+def test_search_blank_returns_everything(api):
+    """GET with a blank q is ignored and returns every listing."""
+    status, data = api("GET", "/api/listings?q=")
+    assert status == 200
+    assert len(data) == 4
+
+
+def test_search_combines_with_other_filters(api):
+    """GET with q and max_price only returns listings matching both."""
+    status, data = api("GET", "/api/listings?q=wood&max_price=100")
+    assert status == 200
+    assert data == []
+
+
 # ---------- GET /api/listings/<listing_id> ----------
 
 def test_get_listing_found(api):
