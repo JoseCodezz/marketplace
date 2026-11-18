@@ -1,12 +1,22 @@
 """Account endpoints."""
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 
 from db import get_db, query
+from passwords import hash_password, verify_password
 from user import public_user
 from validation import text
 
 auth_bp = Blueprint("auth", __name__)
 REQUIRED_FIELDS = ("first_name", "last_name", "email", "password")
+
+
+def current_user_id():
+    """Return the logged-in user's ID, or None if the request has no valid session.
+
+    Placeholder until sessions land (T27-263/264): the token check should set g.user_id,
+    or replace this body to read the token. GET /api/listings?seller=me calls this.
+    """
+    return getattr(g, "user_id", None)
 
 
 @auth_bp.route("/login", methods=["POST"])
@@ -52,9 +62,8 @@ def login():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not all(text(data.get(key)) for key in ("email", "password")):
         return jsonify(error="Email and Password are required"), 400
-    user = query("SELECT * FROM users WHERE email = ? AND password_hash = ?",
-                 (data["email"], data["password"]), one=True)
-    if user is None:
+    user = query("SELECT * FROM users WHERE email = ?", (data["email"],), one=True)
+    if user is None or not verify_password(user["password_hash"], data["password"]):
         return jsonify(error="Invalid Email or Password"), 401
     return jsonify(public_user(user)), 200
 
@@ -106,7 +115,8 @@ def register():
         description: Missing required input, invalid JSON, or invalid input type/format.
         schema:
           $ref: '#/definitions/Error'
-    description: Stores the account in SQLite. Returns public fields only.
+    description: Stores the account in SQLite with a salted PBKDF2 password hash; the plaintext
+      password is never saved. Returns public fields only. Duplicate emails return 409.
     """
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not all(text(data.get(key)) for key in REQUIRED_FIELDS):
@@ -114,7 +124,8 @@ def register():
     with get_db() as conn:
         cursor = conn.execute(
             "INSERT INTO users (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)",
-            tuple(data[key] for key in REQUIRED_FIELDS))
+            (data["first_name"], data["last_name"], data["email"],
+             hash_password(data["password"])))
     user = query("SELECT * FROM users WHERE user_id = ?", (cursor.lastrowid,), one=True)
     return jsonify(public_user(user)), 201
 

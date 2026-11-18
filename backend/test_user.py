@@ -31,6 +31,7 @@ def test_update_user_success(api):
 
 def test_update_user_ignores_protected_fields(api, db_rows):
     """PATCH cannot change user_id or password_hash."""
+    before = db_rows("SELECT password_hash FROM users WHERE user_id = 1")[0]["password_hash"]
     status, data = api(
         "PATCH",
         "/api/users/1",
@@ -40,7 +41,7 @@ def test_update_user_ignores_protected_fields(api, db_rows):
     assert data["user_id"] == 1
     assert data["last_name"] == "P"
     stored = db_rows("SELECT password_hash FROM users WHERE user_id = 1")[0]
-    assert stored["password_hash"] == "hashed_pw_1"
+    assert stored["password_hash"] == before
 
 
 def test_update_user_no_body(api):

@@ -1,4 +1,7 @@
 """HTTP tests for the listing endpoints, run against the real app."""
+import pytest
+
+import auth
 
 NEW_LISTING = {
     "seller_id": 2,
@@ -66,6 +69,79 @@ def test_search_combines_with_other_filters(api):
     status, data = api("GET", "/api/listings?q=wood&max_price=100")
     assert status == 200
     assert data == []
+
+
+# ---------- GET /api/listings?seller=me ----------
+
+@pytest.fixture(name="logged_in_as")
+def logged_in_as_fixture(monkeypatch):
+    """Pretend a user is logged in until real sessions (T27-263/264) land."""
+    def login(user_id):
+        monkeypatch.setattr(auth, "current_user_id", lambda: user_id)
+    return login
+
+
+def test_my_listings_requires_login(api):
+    """seller=me without a session returns 401."""
+    status, data = api("GET", "/api/listings?seller=me")
+    assert status == 401
+    assert "error" in data
+
+
+def test_my_listings_returns_only_mine(api, logged_in_as):
+    """seller=me returns the logged-in seller's listings, sold ones included."""
+    logged_in_as(2)
+    status, data = api("GET", "/api/listings?seller=me")
+    assert status == 200
+    assert [item["title"] for item in data] == ["Desk Lamp", "TV Stand"]
+    assert all(item["seller_id"] == 2 for item in data)
+
+
+def test_my_listings_empty_for_new_seller(api, logged_in_as):
+    """A user with no listings gets an empty list, not an error."""
+    logged_in_as(1)
+    status, data = api("GET", "/api/listings?seller=me")
+    assert status == 200
+    assert data == []
+
+
+def test_my_listings_include_a_new_listing(api, logged_in_as):
+    """A listing the user just created shows up in their own listings."""
+    logged_in_as(1)
+    api("POST", "/api/listings", dict(NEW_LISTING, seller_id=1))
+    _, data = api("GET", "/api/listings?seller=me")
+    assert [item["title"] for item in data] == ["Bookshelf"]
+
+
+def test_my_listings_combine_with_search(api, logged_in_as):
+    """seller=me works together with the navbar search (q)."""
+    logged_in_as(3)
+    status, data = api("GET", "/api/listings?seller=me&q=couch")
+    assert status == 200
+    assert [item["title"] for item in data] == ["Red Couch"]
+
+
+def test_seller_only_accepts_me(api, logged_in_as):
+    """Any seller value other than 'me' returns 400."""
+    logged_in_as(3)
+    status, data = api("GET", "/api/listings?seller=3")
+    assert status == 400
+    assert "error" in data
+
+
+# ---------- Swagger docs ----------
+
+def test_swagger_documents_listing_endpoints(api):
+    """The generated spec lists every listing route and the seller=me filter."""
+    status, spec = api("GET", "/apispec_1.json")
+    assert status == 200
+    paths = spec["paths"]
+    assert set(paths["/api/listings"]) >= {"get", "post"}
+    assert set(paths["/api/listings/{listing_id}"]) >= {"get", "patch", "delete"}
+    assert set(paths["/api/listings/{listing_id}/images"]) >= {"get", "post"}
+    params = {param["name"]: param for param in paths["/api/listings"]["get"]["parameters"]}
+    assert params["seller"]["enum"] == ["me"]
+    assert "401" in paths["/api/listings"]["get"]["responses"]
 
 
 # ---------- GET /api/listings/<listing_id> ----------
