@@ -6,6 +6,8 @@ from pathlib import Path
 
 from flask import current_app, g
 
+from passwords import rehash_plaintext_passwords
+
 DB_PATH = Path(os.environ.get("DATABASE_PATH", Path(__file__).parent / "marketplace.db"))
 
 
@@ -23,6 +25,8 @@ def init_db(path=DB_PATH):
     with closing(connect(path)) as conn:
         with conn:
             if conn.execute("SELECT name FROM sqlite_master WHERE name = 'users'").fetchone():
+                # Older databases stored plaintext passwords; upgrade them in place.
+                rehash_plaintext_passwords(conn)
                 return
             scripts = [Path(__file__).with_name(name).read_text(encoding="utf-8")
                        for name in ("schema.sql", "seed.sql")]
