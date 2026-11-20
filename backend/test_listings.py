@@ -1,8 +1,4 @@
 """HTTP tests for the listing endpoints, run against the real app."""
-import pytest
-
-import auth
-
 NEW_LISTING = {
     "seller_id": 2,
     "title": "Bookshelf",
@@ -72,14 +68,6 @@ def test_search_combines_with_other_filters(api):
 
 
 # ---------- GET /api/listings?seller=me ----------
-
-@pytest.fixture(name="logged_in_as")
-def logged_in_as_fixture(monkeypatch):
-    """Pretend a user is logged in until real sessions (T27-263/264) land."""
-    def login(user_id):
-        monkeypatch.setattr(auth, "current_user_id", lambda: user_id)
-    return login
-
 
 def test_my_listings_requires_login(api):
     """seller=me without a session returns 401."""
@@ -162,8 +150,9 @@ def test_get_listing_not_found(api):
 
 # ---------- POST /api/listings ----------
 
-def test_create_listing_success(api):
+def test_create_listing_success(api, logged_in_as):
     """POST with every required field returns 201 and the listing can be fetched."""
+    logged_in_as(2)
     status, data = api("POST", "/api/listings", NEW_LISTING)
     assert status == 201
     assert data["listing_id"] == 5
@@ -172,30 +161,34 @@ def test_create_listing_success(api):
     assert fetched["title"] == "Bookshelf"
 
 
-def test_create_listing_missing_fields(api):
+def test_create_listing_missing_fields(api, logged_in_as):
     """POST without the required fields returns 400."""
+    logged_in_as(2)
     status, _ = api("POST", "/api/listings", {"title": "Chair"})
     assert status == 400
 
 
-def test_create_listing_bad_price(api):
+def test_create_listing_bad_price(api, logged_in_as):
     """POST with a price that is not a number returns 400."""
+    logged_in_as(2)
     status, _ = api("POST", "/api/listings", dict(NEW_LISTING, price="free"))
     assert status == 400
 
 
 # ---------- PATCH /api/listings/<listing_id> ----------
 
-def test_update_listing_success(api):
+def test_update_listing_success(api, logged_in_as):
     """PATCH changes editable fields and ignores listing_id."""
+    logged_in_as(3)
     status, data = api("PATCH", "/api/listings/1", {"price": 75, "listing_id": 50})
     assert status == 200
     assert data["price"] == 75
     assert data["listing_id"] == 1
 
 
-def test_update_listing_errors(api):
+def test_update_listing_errors(api, logged_in_as):
     """PATCH with no body returns 400 and a missing listing returns 404."""
+    logged_in_as(3)
     no_body, _ = api("PATCH", "/api/listings/1")
     missing, _ = api("PATCH", "/api/listings/99", {"price": 5})
     assert no_body == 400
@@ -204,8 +197,9 @@ def test_update_listing_errors(api):
 
 # ---------- DELETE /api/listings/<listing_id> ----------
 
-def test_delete_listing(api):
+def test_delete_listing(api, logged_in_as):
     """DELETE removes the listing, so it can no longer be fetched or deleted."""
+    logged_in_as(3)
     first, _ = api("DELETE", "/api/listings/2")
     after, _ = api("GET", "/api/listings/2")
     again, _ = api("DELETE", "/api/listings/2")
@@ -223,8 +217,9 @@ def test_get_listing_images(api):
     assert len(data["images"]) == 1
 
 
-def test_add_listing_image(api):
+def test_add_listing_image(api, logged_in_as):
     """POST an image url adds it to the listing."""
+    logged_in_as(3)
     status, data = api(
         "POST", "/api/listings/1/images", {"image_url": "https://example.com/images/couch-2.jpg"}
     )
@@ -232,7 +227,86 @@ def test_add_listing_image(api):
     assert len(data["images"]) == 2
 
 
-def test_add_listing_image_missing_url(api):
+def test_add_listing_image_missing_url(api, logged_in_as):
     """POST images without an image_url returns 400."""
+    logged_in_as(3)
     status, _ = api("POST", "/api/listings/1/images", {})
     assert status == 400
+
+
+# ---------- Only the logged-in seller can change their listings ----------
+
+def bearer_for(api, email, password):
+    """Log in for real and build the Authorization header."""
+    status, data = api("POST", "/api/auth/login", {"email": email, "password": password})
+    assert status == 200
+    return {"Authorization": f"Bearer {data['token']}"}
+
+
+def test_create_listing_requires_login(api, db_rows):
+    """POST without a session returns 401 and saves nothing."""
+    status, data = api("POST", "/api/listings", NEW_LISTING)
+    assert status == 401
+    assert "error" in data
+    assert len(db_rows("SELECT * FROM listings")) == 4
+
+
+def test_create_listing_uses_the_logged_in_seller(api, logged_in_as):
+    """A seller_id in the body is ignored; the logged-in user is the seller."""
+    logged_in_as(1)
+    status, data = api("POST", "/api/listings", dict(NEW_LISTING, seller_id=3))
+    assert status == 201
+    assert data["seller_id"] == 1
+
+
+def test_create_listing_with_a_real_session(api):
+    """A token from POST /api/auth/login is enough to create a listing."""
+    headers = bearer_for(api, "as@uconn.edu", "hashed_pw_3")
+    body = {key: value for key, value in NEW_LISTING.items() if key != "seller_id"}
+    status, data = api("POST", "/api/listings", body, headers=headers)
+    assert status == 201
+    assert data["seller_id"] == 3
+
+
+def test_edit_and_delete_require_login(api, db_rows):
+    """PATCH, DELETE, and adding an image without a session return 401."""
+    for method, path, body in (("PATCH", "/api/listings/1", {"price": 1}),
+                               ("DELETE", "/api/listings/2", None),
+                               ("POST", "/api/listings/1/images", {"image_url": "/x.jpg"})):
+        status, _ = api(method, path, body)
+        assert status == 401
+    assert db_rows("SELECT price FROM listings WHERE listing_id = 1") == [{"price": 89}]
+    assert len(db_rows("SELECT * FROM listings")) == 4
+
+
+def test_cannot_edit_someone_elses_listing(api, db_rows, logged_in_as):
+    """PATCH on another seller's listing returns 403 and changes nothing."""
+    logged_in_as(2)
+    status, data = api("PATCH", "/api/listings/1", {"price": 1})
+    assert status == 403
+    assert data["error"] == "Not your listing"
+    assert db_rows("SELECT price FROM listings WHERE listing_id = 1") == [{"price": 89}]
+
+
+def test_cannot_delete_someone_elses_listing(api, db_rows, logged_in_as):
+    """DELETE on another seller's listing returns 403 and keeps it."""
+    logged_in_as(2)
+    status, _ = api("DELETE", "/api/listings/2")
+    assert status == 403
+    assert len(db_rows("SELECT * FROM listings WHERE listing_id = 2")) == 1
+
+
+def test_cannot_add_images_to_someone_elses_listing(api, db_rows, logged_in_as):
+    """Adding an image to another seller's listing returns 403."""
+    logged_in_as(2)
+    status, _ = api("POST", "/api/listings/1/images", {"image_url": "/images/other.jpg"})
+    assert status == 403
+    assert len(db_rows("SELECT * FROM listing_images WHERE listing_id = 1")) == 1
+
+
+def test_seller_can_edit_with_a_real_session(api):
+    """The owner's real token can edit their own listing."""
+    headers = bearer_for(api, "as@uconn.edu", "hashed_pw_3")
+    status, data = api("PATCH", "/api/listings/1", {"price": 80}, headers=headers)
+    assert status == 200
+    assert data["price"] == 80
