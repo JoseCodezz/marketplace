@@ -22,7 +22,9 @@ function saveToken(token: string | null) {
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token)
     else sessionStorage.removeItem(TOKEN_KEY)
-  } catch { /* Cookie sessions still work when storage is disabled. */ }
+  } catch (cause) {
+    if (token) throw new Error('Allow browser storage to stay logged in, then try again.', { cause })
+  }
 }
 export class ApiError extends Error {
   status: number
@@ -39,7 +41,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   if (token) headers.set('Authorization', `Bearer ${token}`)
   let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'include' })
+    response = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'omit' })
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
     throw new Error('Could not reach the backend. Try again.', { cause })
@@ -70,7 +72,10 @@ export async function login(email: string, password: string): Promise<void> {
     const data = await apiRequest<{ token?: string }>('/api/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password }),
     })
-    saveToken(data.token ?? null)
+    if (typeof data.token !== 'string' || !data.token.trim()) {
+      throw new Error('Login is temporarily unavailable. Please try again later.')
+    }
+    saveToken(data.token)
   } catch (cause) {
     if (cause instanceof ApiError) {
       if (cause.status === 401) throw new Error('Invalid email or password.', { cause })

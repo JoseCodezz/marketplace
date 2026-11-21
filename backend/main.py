@@ -21,7 +21,7 @@ SWAGGER = {'swagger': '2.0',
           'version': '2.0',
           'description': 'SQLite-backed marketplace API. Checkout records payments locally '
                          'without charging a provider. User IDs are supplied by callers; '
-                         'login does not create a session.'},
+                         'Login issues a seven-day bearer session token.'},
  'basePath': '/',
  'schemes': ['http'],
  'consumes': ['application/json'],

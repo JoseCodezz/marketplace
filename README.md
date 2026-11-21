@@ -91,9 +91,10 @@ runs these checks on pushes and pull requests to `develop` and `main`.
 
 3. Open http://localhost:5173. The home route opens Browse Listings. Click a
    listing to see its details from the seeded SQLite database.
-4. Open **Login** and enter the seeded email and password above to verify the
-   credentials against Flask. The backend returns the public user without creating
-   an authenticated session.
+4. Open **Register** to create an account, or **Login** with the seeded credentials
+   above. Login saves a bearer session token in this tab and verifies it through
+   `/api/auth/me`. Visit **Orders**, refresh to confirm session restoration, then
+   **Log out** and revisit Orders to confirm that Login is required.
 
 Vite uses `http://localhost:5001` by default. For a different backend, copy
 `frontend/.env.example` to `frontend/.env.local`, change `VITE_API_URL`, and
@@ -106,5 +107,5 @@ From `frontend/`, run `npm test`, `npm run coverage`, `npm run lint`, or
 
 RS's registration, auth context, navbar, and protected routes are documented in
 [the M8 authentication integration notes](docs/milestones/M8/RS-auth.md).
-Registration uses the live API. Authenticated login requires the pending backend
-session and /api/auth/me endpoints; see those notes for the expected contract.
+Registration, login, session restoration, logout, and protected routes use the live
+backend. The notes record the implemented bearer-token contract and validation.

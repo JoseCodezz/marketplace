@@ -1,53 +1,65 @@
 # RS frontend authentication (Milestone 8)
 
-Branch: `feature/rohan-m8`, based on `origin/develop` at `ebb080e`.
+Branch: `feature/rohan-m8`. Updated from `origin/develop` at `3f4b90b`
+(PR #53, sessions authentication) on November 20, 2026.
 
-## Board tasks
+## Completed RS tasks
 
-- T27-286: AuthProvider, session restoration, shared authenticated API helper.
+- T27-286: AuthProvider, verified session restoration, shared authenticated API helper.
 - T27-287: registration, confirmation validation, duplicate-account errors, login handoff.
 - T27-288: login, destination restoration, welcome/logout navbar, logout failure feedback.
 - T27-289: protect Messages, Orders, and Profile; public listings remain accessible.
 
-## Integration contract and remaining dependency
+GS's T27-283/T27-284 session work is now merged into the local branch. The earlier
+backend dependency is resolved. Messages, Orders, and Profile still contain their
+existing placeholders; the RS task adds authentication protection to those routes,
+not their underlying messaging/order/profile functionality.
 
-These frontend tasks require GS's session issuance and `/api/auth/me` tasks
-(T27-283 and T27-284 on the supplied board). They are not implemented in
-`develop` at the base commit. This is a proposed integration contract to review
-with the backend owner, not a claim that a team agreement already exists.
+## Implemented API contract
 
 - `POST /api/auth/register`: `{first_name,last_name,email,password}`; 201 public
   user, 400 invalid fields, 409 duplicate email. Registration then opens Login.
-- `POST /api/auth/login`: `{email,password}`; 200 `{token: string}` for bearer
-  sessions, or 200 public user plus an HttpOnly session cookie. 401 bad credentials.
+- `POST /api/auth/login`: `{email,password}`; 200 public user fields plus `token`.
+  The token expires after seven days. 401 indicates bad credentials.
 - `GET /api/auth/me`: 200 public user `{user_id,first_name,last_name,email}`;
-  401 absent/invalid/expired session. The frontend calls it on startup and after
-  login, and never grants access solely from a cached user or login response.
-- `POST /api/auth/logout`: revoke the server session; return 200 or 204.
-- Authenticated requests include `Authorization: Bearer <token>` when supplied
-  and `credentials: include`. Bearer tokens live in tab-scoped sessionStorage,
-  survive refresh, and clear on logout/401. Passwords and public user records are
-  never persisted by the frontend. Cookie sessions can work with storage disabled.
-- For separate frontend/backend origins, backend CORS must allow the exact
-  frontend origin, credentials, Content-Type, and Authorization. Cookie sessions
-  also require appropriate SameSite/Secure settings and CSRF protection on writes.
-- The shared helper handles 401 by clearing authentication. New private API
-  consumers should use `apiRequest`; the backend must enforce authorization too.
-
-The current backend supports actual registration but still returns only a public
-user from login, has no `/me`, and does not revoke sessions on logout. Consequently
-end-to-end authenticated login remains blocked until those backend tasks merge.
-Messages, Orders, and Profile retain their existing placeholder content, behind
-route protection. No seller-edit UI was assigned to RS in the supplied board.
+  401 absent/invalid/expired session. The frontend verifies it on startup and after
+  login, never granting access solely from a cached user or login response.
+- `POST /api/auth/logout`: revoke the supplied bearer token; 200 acknowledgment.
+- Private requests use `Authorization: Bearer <token>`. Tokens live in tab-scoped
+  sessionStorage, survive refresh, and clear on logout/401. Passwords and public
+  user records are never persisted by the frontend. Blocked storage is reported
+  as a login error. New private API consumers should use `apiRequest`.
+- Requests explicitly omit cookie credentials. This matches the backend's bearer
+  authentication and Flask-CORS configuration. `credentials: include` would make
+  the browser reject cross-origin responses without Access-Control-Allow-Credentials.
+- Backend authorization remains essential; frontend route protection only controls
+  which screens render. Other team-owned API authorization and seller editing work
+  are outside these four RS tasks.
 
 ## Validation
 
-From `frontend`: `npm ci`, `npm test`, `npm run build`, `npm run lint`.
-Tests cover registration, login errors and redirects, verified session restoration,
-protected access, token propagation, expiration, and logout success/failure.
+From `frontend`: `npm run coverage`, `npm run build`, `npm run lint`.
+From the repository root: `python -m pytest ./backend`,
+`python -m pylint --recursive=y ./backend`.
 
-After the backend session tasks merge, run Flask on port 5001 and Vite on 5173:
-register a new account, log in, visit `/orders`, refresh, log out, and revisit
-`/orders`. Confirm expired/revoked sessions redirect to Login and duplicate email
-registration displays a useful error. Complete this real integration check before
-marking the entire authentication feature done on the board.
+On November 20, local backend checks passed: 190 tests, pylint 10.00/10. Frontend
+checks passed: 57 tests, production build, ESLint, and the coverage run.
+
+A real Chrome browser was tested against Vite on `http://127.0.0.1:5174` and Flask
+on port 5001 using an isolated `.local-checks/auth-smoke.db`, not the development
+database. The browser used the actual cross-origin API, without mocked responses:
+
+1. Direct access to `/orders` while logged out redirected to Login.
+2. Registration created a synthetic account and opened Login.
+3. Wrong credentials displayed an error and allowed retry.
+4. Correct credentials restored the original `/orders` destination and welcome/logout navbar.
+5. Refresh restored the session and retained protected access.
+6. Logout removed access; revisiting `/orders` redirected to Login.
+7. Duplicate email registration displayed the account-conflict error.
+8. Expiring the synthetic account's session in the isolated database, then refreshing,
+   redirected to Login and removed authenticated navbar state.
+
+Checks are local, not a claim about hosted CI results. The branch still needs to
+be pushed and reviewed through the team's PR workflow before merging. Full-app
+Docker delivery and the milestone video are team deliverables, not verified here;
+the existing Dockerfile currently packages the backend only.
