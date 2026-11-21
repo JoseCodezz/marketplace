@@ -43,7 +43,9 @@ the generated Swagger documentation and try the endpoints. The seeded login is
 Passwords are stored as salted PBKDF2 hashes (see `backend/passwords.py`). Databases
 created before hashing are upgraded automatically the next time the server starts.
 
-Login checks the stored credentials but does not create a session. Checkout
+Login checks the stored credentials and returns a session token (valid for 7 days).
+Send it as `Authorization: Bearer <token>`; `GET /api/auth/me` returns the logged-in user
+and `POST /api/auth/logout` ends the session. Checkout
 records a payment in SQLite without charging a payment provider.
 
 ## Run with Docker

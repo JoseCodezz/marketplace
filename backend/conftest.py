@@ -49,8 +49,8 @@ def api_fixture(base_url, database):
     """Send HTTP requests to the app using the test database."""
     app.config["DATABASE"] = str(database)
 
-    def send(method, path, body=None):
+    def send(method, path, body=None, headers=None):
         """Adapt relative paths to the shared HTTP helper."""
-        return send_request(method, base_url + path, body)
+        return send_request(method, base_url + path, body, headers)
 
     return send

@@ -278,7 +278,8 @@ def test_api_docs(api):
     """Every application operation is present in generated Swagger."""
     status, spec = api("GET", "/apispec_1.json")
     assert status == 200
-    assert sum(len(methods) for methods in spec["paths"].values()) == 30
+    assert sum(len(methods) for methods in spec["paths"].values()) == 31
+    assert "get" in spec["paths"]["/api/auth/me"]
     assert "post" in spec["paths"]["/api/payments/checkout"]
     assert "patch" in spec["paths"]["/api/conversations/{conversation_id}/read"]
     assert "get" in spec["paths"]["/health"]
