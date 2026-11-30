@@ -75,3 +75,8 @@ export async function getConversations(userId: number): Promise<Conversation[]>{
     if(!res.ok) throw new Error(`Failed to load Conversations (${res.status})`);
     return res.json();
 }
+export async function getMessages(conversationId: number): Promise<Message[]>{
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/messages`)
+    if(!res.ok) throw new Error(`Failed to load Messages (${res.status})`);
+    return res.json();
+}
