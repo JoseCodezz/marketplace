@@ -6,7 +6,18 @@ from pathlib import Path
 
 from flask import current_app, g
 
+from passwords import rehash_plaintext_passwords
+
 DB_PATH = Path(os.environ.get("DATABASE_PATH", Path(__file__).parent / "marketplace.db"))
+
+# Same statement as in schema.sql. init_db skips schema.sql for databases that already exist,
+# so it runs this one directly to give older databases the table too.
+SESSIONS_TABLE = """CREATE TABLE IF NOT EXISTS sessions (
+    token VARCHAR(64) PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP NOT NULL DEFAULT (datetime('now')),
+    expires_at TIMESTAMP NOT NULL
+)"""
 
 
 def connect(path):
@@ -23,6 +34,9 @@ def init_db(path=DB_PATH):
     with closing(connect(path)) as conn:
         with conn:
             if conn.execute("SELECT name FROM sqlite_master WHERE name = 'users'").fetchone():
+                # Older databases lack the sessions table and stored plaintext passwords.
+                conn.execute(SESSIONS_TABLE)
+                rehash_plaintext_passwords(conn)
                 return
             scripts = [Path(__file__).with_name(name).read_text(encoding="utf-8")
                        for name in ("schema.sql", "seed.sql")]

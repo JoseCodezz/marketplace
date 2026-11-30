@@ -1,6 +1,7 @@
 """Listing and image endpoints."""
 from flask import Blueprint, jsonify, request
 
+import auth
 from db import get_db, query
 from validation import number, record_id, text
 
@@ -52,6 +53,22 @@ def set_tags(conn, listing_id, tags):
                      "SELECT ?, tag_id FROM tags WHERE name = ?", (listing_id, tag))
 
 
+def seller_filter():
+    """Turn ?seller=me into the logged-in user's ID.
+
+    Returns (seller_id, None) on success, (None, None) when the filter is absent,
+    or (None, (response, status)) when the request should be rejected.
+    """
+    if "seller" not in request.args:
+        return None, None
+    if request.args["seller"] != "me":
+        return None, (jsonify(error="seller only accepts 'me'; use seller_id for others"), 400)
+    user_id = auth.current_user_id()
+    if user_id is None:
+        return None, (jsonify(error="Log in to see your listings"), 401)
+    return user_id, None
+
+
 @listings_bp.route("", methods=["GET"])
 def get_listings():
     """Browse and filter listings.
@@ -87,6 +104,14 @@ def get_listings():
       required: false
       type: string
       description: Text to match in the title or description
+    - name: seller
+      in: query
+      required: false
+      type: string
+      enum:
+      - me
+      description: Only the logged-in user's listings (sold included). Requires a session;
+        returns 401 without one.
     responses:
       '200':
         description: Browse and filter listings
@@ -98,10 +123,20 @@ def get_listings():
         description: Missing required input, invalid JSON, or invalid input type/format.
         schema:
           $ref: '#/definitions/Error'
+      '401':
+        description: seller=me was sent without a logged-in session.
+        schema:
+          $ref: '#/definitions/Error'
     description: Filters combine with AND. Results include sold listings. Invalid numeric
-      filters return 400.
+      filters return 400. seller=me returns the logged-in seller's own listings.
     """
     clauses, values = [], []
+    my_id, rejected = seller_filter()
+    if rejected:
+        return rejected
+    if my_id is not None:
+        clauses.append("l.seller_id = ?")
+        values.append(my_id)
     for field, kind in (("seller_id", int), ("max_price", float)):
         value = request.args.get(field, type=kind)
         if field in request.args:

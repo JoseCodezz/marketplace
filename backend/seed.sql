@@ -1,7 +1,8 @@
-INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (1, 'jose', 'pomavilla', 'jp@uconn.edu', 'hashed_pw_1');
-INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (2, 'giancarlo', 'stabler', 'gs@uconn.edu', 'hashed_pw_2');
-INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (3, 'amareen', 'singh', 'as@uconn.edu', 'hashed_pw_3');
-INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (4, 'rohan', 'sinha', 'rs@uconn.edu', 'hashed_pw_4');
+-- Seed passwords are hashed with backend/passwords.py. Plaintext logins: hashed_pw_1 .. hashed_pw_4.
+INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (1, 'jose', 'pomavilla', 'jp@uconn.edu', 'pbkdf2:sha256:600000$CDRKT37GlOp7Y1TG$496687f9281fad0ff702a36ca4f678ebbcbe391cabaac24751f0787d0f214b1f');
+INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (2, 'giancarlo', 'stabler', 'gs@uconn.edu', 'pbkdf2:sha256:600000$nmD0USKX80onkxA6$b1511a45b329b7a23864aeddace4a70dab159fdd1c6026eb1b577e431368c51a');
+INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (3, 'amareen', 'singh', 'as@uconn.edu', 'pbkdf2:sha256:600000$2MQzJEMa4IZW2C7r$e9fd7dcb88e463974c507648249be6b6a50db03c20388c75248bc8da095d4089');
+INSERT INTO users (user_id, first_name, last_name, email, password_hash) VALUES (4, 'rohan', 'sinha', 'rs@uconn.edu', 'pbkdf2:sha256:600000$e68oIbbNo1urcEvU$c93af9a0020514915b089eb9706d3ef3cb9514a8e3c8d2330eb897c29bcf932d');
 INSERT INTO listings (listing_id, seller_id, title, description, price, category, condition, status) VALUES (1, 3, 'Red Couch', 'Red three seat couch, used but good, comes with 2 pillows', 89.0, 'furniture', 'used', 'available');
 INSERT INTO listing_images (listing_id, image_url) VALUES (1, 'https://example.com/images/red-couch.jpg');
 INSERT INTO tags (tag_id, name) VALUES (1, 'red');

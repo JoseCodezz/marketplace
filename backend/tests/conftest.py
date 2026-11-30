@@ -13,10 +13,10 @@ def _parse_json(raw):
         return None
 
 
-def send_request(method, url, body=None):
+def send_request(method, url, body=None, headers=None):
     """Send an HTTP request and return a (status_code, parsed_json) tuple."""
     data = None
-    headers = {}
+    headers = dict(headers or {})
     if body is not None:
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
