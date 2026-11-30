@@ -80,3 +80,12 @@ export async function getMessages(conversationId: number): Promise<Message[]>{
     if(!res.ok) throw new Error(`Failed to load Messages (${res.status})`);
     return res.json();
 }
+export async function sendMessage(conversationId: number, senderId: number, text: string): Promise<Message> {
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({ sender_id: senderId, text }),
+    });
+    if(!res.ok) throw new Error(`Failed to send Message (${res.status})`);
+    return res.json();
+}
