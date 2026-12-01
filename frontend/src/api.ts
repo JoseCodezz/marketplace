@@ -84,15 +84,25 @@ export async function sendMessage(conversationId: number, senderId: number, text
     const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
         method: "POST",
         headers: {"Content-Type": "application/json" },
-        body: JSON.stringify({ sender_id: senderId, text }),
+        body: JSON.stringify({ sender_id: senderId, text })
     });
     if(!res.ok) throw new Error(`Failed to send Message (${res.status})`);
     return res.json();
 }
-export async function startConversation(listingId: number, buyerid: number, sellerId: number): Promise<Conversation> {
+export async function startConversation(listingId: number, buyerId: number, sellerId: number): Promise<Conversation> {
     const res = await authFetch(`${API_URL}/api/conversations`, {
         method: "POST",
         headers: {"Content-Type": "application/json" },
-        body: JSON.stringify({listingId:listingId, buyerid:buyerid, sellerId:sellerId})
-    })
+        body: JSON.stringify({listing_id:listingId, buyer_id:buyerId, seller_id:sellerId})
+    });
+    if(!res.ok) throw new Error(`Failed to start conversation (${res.status})`);
+    return res.json();
+}
+export async function markRead(conversationId: number, userId: number): Promise<void> {
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/read`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({user_id: userId})
+    });
+    if(!res.ok) throw new Error(`Failed to mark read (${res.status})`);
 }
