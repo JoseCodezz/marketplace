@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { getConversations, getCurrentUser,getMessages, type Conversation, type Message } from "../api";
+import { getConversations, getCurrentUser,getMessages, sendMessage, type Conversation, type Message } from "../api";
 
 export default function MessagesPage() {
     const user = getCurrentUser()
     const { id } = useParams()
     const [conversations, setConversations] = useState<Conversation[]>([])
     const [messages, setMessages] = useState<Message[]>([])
+    const [text, setText] = useState("")
 
     const userId = user?.user_id
     useEffect(() => {
@@ -18,6 +19,13 @@ export default function MessagesPage() {
         if(!id) return
         getMessages(Number(id)).then(data => setMessages(data))
     }, [id])
+    async function handleSend(event: SubmitEvent<HTMLFormElement>){
+        event.preventDefault()
+        if(!text.trim() || !user) return
+        const newMsg = await sendMessage(Number(id), user.user_id, text)
+        setMessages(prev => [...prev, newMsg])
+        setText("")
+    }
 
     if (!user){
         return <Navigate to="/login" replace />
@@ -39,6 +47,15 @@ export default function MessagesPage() {
                                 <strong>{msg.sender_id === user.user_id ? "You":"Them"}:</strong> {msg.text}
                             </p>
                         ))}
+                        <form onSubmit={handleSend} className="d-flex gap-2">
+                            <input
+                                className="form-control"
+                                value={text}
+                                onChange={e => setText(e.target.value)}
+                                placeholder="Type a message"
+                            />
+                            <button className="btn btn-primary" type="submit">Send</button>
+                        </form>
                     </div>
                 )}
         </main>
