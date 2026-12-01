@@ -27,8 +27,9 @@ def test_account_changes(api, db_rows):
     assert logged_in["first_name"] == "Samuel"
 
 
-def test_listing_changes(api, db_rows):
+def test_listing_changes(api, db_rows, logged_in_as):
     """Listing edits, tag links, images, and deletion reach SQLite."""
+    logged_in_as(2)
     status, listing = api("POST", "/api/listings", {
         "seller_id": 2, "title": "Chair", "description": "Wooden chair", "price": 0,
         "category": "furniture", "tags": ["wood", "wood"],
@@ -76,8 +77,9 @@ def test_request_decisions(api, db_rows):
     assert len(db_rows("SELECT * FROM inquiries WHERE listing_id = 1 AND status = 'approved'")) == 1
 
 
-def test_cannot_approve_unavailable_listing(api, db_rows):
+def test_cannot_approve_unavailable_listing(api, db_rows, logged_in_as):
     """Marking an item sold prevents approval of its pending requests."""
+    logged_in_as(3)
     status, _ = api("PATCH", "/api/listings/1", {"status": "sold"})
     assert status == 200
     status, _ = api("PATCH", "/api/inquiries/2/status", {"status": "approved"})
@@ -148,8 +150,9 @@ def test_checkout_rollback(api, database, db_rows):
 
 
 @pytest.mark.parametrize("price", [-1, -0.01, "free", True, None, 10 ** 400])
-def test_invalid_prices(api, db_rows, price):
+def test_invalid_prices(api, db_rows, logged_in_as, price):
     """Invalid prices must not alter stored listings."""
+    logged_in_as(3)
     status, _ = api("PATCH", "/api/listings/1", {"price": price})
     assert status == 400
     assert db_rows("SELECT price FROM listings WHERE listing_id = 1") == [{"price": 89}]
@@ -164,6 +167,12 @@ def test_invalid_budgets(api, db_rows, budget):
     assert len(db_rows("SELECT * FROM inquiries")) == 4
 
 
+@pytest.fixture(name="owner_of_listing_1")
+def owner_of_listing_1_fixture(logged_in_as):
+    """Log in as user 3, who owns listings 1 and 2."""
+    logged_in_as(3)
+
+
 @pytest.mark.parametrize("method,path", [
     ("POST", "/api/auth/register"), ("POST", "/api/auth/login"),
     ("PATCH", "/api/users/1"), ("POST", "/api/listings"), ("PATCH", "/api/listings/1"),
@@ -173,6 +182,7 @@ def test_invalid_budgets(api, db_rows, budget):
     ("POST", "/api/payments/checkout"), ("POST", "/api/payments/webhook"),
 ])
 @pytest.mark.parametrize("body", [[], "wrong shape", 1, True])
+@pytest.mark.usefixtures("owner_of_listing_1")
 def test_json_object_required(api, db_rows, method, path, body):
     """Reject non-object JSON before writing to the database."""
     before = db_rows("SELECT * FROM users")
@@ -200,8 +210,9 @@ def test_invalid_query_ids(api, db_rows, path):
     assert db_rows("SELECT * FROM listings") == before
 
 
-def test_missing_related_records(api, db_rows):
+def test_missing_related_records(api, db_rows, logged_in_as):
     """Foreign key references must exist before an insert."""
+    logged_in_as(99)
     status, _ = api("POST", "/api/listings", {
         "seller_id": 99, "title": "Chair", "description": "Wooden", "price": 5,
         "category": "furniture",
@@ -218,8 +229,9 @@ def test_missing_related_records(api, db_rows):
     assert len(db_rows("SELECT * FROM conversations")) == 2
 
 
-def test_duplicate_email_and_referenced_listing(api, db_rows):
+def test_duplicate_email_and_referenced_listing(api, db_rows, logged_in_as):
     """Constraint failures preserve existing data."""
+    logged_in_as(3)
     status, _ = api("PATCH", "/api/users/1", {"first_name": "Changed", "email": "gs@uconn.edu"})
     assert status == 409
     assert db_rows("SELECT first_name FROM users WHERE user_id = 1") == [{"first_name": "jose"}]
@@ -278,7 +290,8 @@ def test_api_docs(api):
     """Every application operation is present in generated Swagger."""
     status, spec = api("GET", "/apispec_1.json")
     assert status == 200
-    assert sum(len(methods) for methods in spec["paths"].values()) == 30
+    assert sum(len(methods) for methods in spec["paths"].values()) == 31
+    assert "get" in spec["paths"]["/api/auth/me"]
     assert "post" in spec["paths"]["/api/payments/checkout"]
     assert "patch" in spec["paths"]["/api/conversations/{conversation_id}/read"]
     assert "get" in spec["paths"]["/health"]
@@ -306,8 +319,9 @@ def test_large_query_and_body_ids(api, db_rows):
     assert len(db_rows("SELECT * FROM inquiries")) == 4
 
 
-def test_marketplace_purchase(api, db_rows):
+def test_marketplace_purchase(api, db_rows, logged_in_as):
     """Run a seller listing through buyer approval, messages, and a stored receipt."""
+    logged_in_as(2)
     status, listing = api("POST", "/api/listings", {
         "seller_id": 2, "title": "TV stand", "description": "Ready for pickup",
         "price": 30, "category": "furniture",

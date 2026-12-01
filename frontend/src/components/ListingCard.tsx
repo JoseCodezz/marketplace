@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Listing } from "../types";
 
 interface ListingCardProps {
@@ -6,12 +7,14 @@ interface ListingCardProps {
 }
 
 export default function ListingCard({ listing, onSelect }: ListingCardProps) {
-  const image = listing.images[0];
+  const [imageFailed, setImageFailed] = useState(false);
+  // A broken image link falls back to the gray placeholder.
+  const image = imageFailed ? undefined : listing.images[0];
 
   return (
     <article className="card h-100 listing-card">
       {image ? (
-        <img src={image} alt={listing.title} />
+        <img src={image} alt={listing.title} onError={() => setImageFailed(true)} />
       ) : (
         <div className="listing-card__placeholder" />
       )}
