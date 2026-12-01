@@ -40,31 +40,46 @@ export default function MessagesPage() {
     return (
         <main className="container py-4">
             <h1 className="h3 mb-3">Messages</h1>
-            <div className="list-group">
-                    {conversations.map(convo => (
+            <div className="row border rounded" style={{height:"70vh"}}>
+                {/*LEFT: conversation list*/}
+                <div className="col-md-4 border-end p-0 overflow-auto h-100">
+                    <div className="list-group list-group-flush">
+                        {conversations.map(convo => (
                         <Link key={convo.conversation_id} to={`/messages/${convo.conversation_id}`} className="list-group-item list-group-item-action">
                             Listing #{convo.listing_id}
                         </Link>
                     ))}
+                    </div>
                 </div>
-                {id && (
-                    <div className="mt-4">
-                        {messages.map(msg => (
-                            <p key={msg.message_id}>
-                                <strong>{msg.sender_id === user.user_id ? "You":"Them"}:</strong> {msg.text}
-                            </p>
-                        ))}
-                        <form onSubmit={handleSend} className="d-flex gap-2">
+                {/*RIGHT: the open chat*/}
+                <div className="col-md-8 d-flex flex-column h-100 p-0">
+                    {id ? (
+                        <>
+                        <div className="border-bottom p-3 fw-semibold">
+                            Listing #{conversations.find(c => c.conversation_id === Number(id))?.listing_id}
+                        </div>
+                        <div className="flex-grow-1 overflow-auto p-3">
+                            {messages.map(msg => (
+                                <p key={msg.message_id}>
+                                    <strong>{msg.sender_id === user.user_id ? "You" : "Them"}:</strong> {msg.text}
+                                </p>
+                                ))}
+                        </div>
+                        <form onSubmit={handleSend} className="d-flex gap-2 p-3 border-top">
                             <input
                                 className="form-control"
                                 value={text}
                                 onChange={e => setText(e.target.value)}
                                 placeholder="Type a message"
-                            />
-                            <button className="btn btn-primary" type="submit">Send</button>
+                                />
+                                <button className="btn btn-primary" type="submit">Send</button>
                         </form>
-                    </div>
-                )}
+                            </>
+                    ) : (
+                        <p className="m-auto text-muted"> Select a conversation</p>
+                    )}
+                </div>
+            </div>
         </main>
     )
 }
