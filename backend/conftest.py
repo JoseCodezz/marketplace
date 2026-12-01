@@ -5,6 +5,7 @@ import pytest
 
 from werkzeug.serving import make_server
 
+import auth
 from db import connect, init_db
 
 from main import app
@@ -54,3 +55,14 @@ def api_fixture(base_url, database):
         return send_request(method, base_url + path, body, headers)
 
     return send
+
+
+@pytest.fixture(name="logged_in_as")
+def logged_in_as_fixture(monkeypatch):
+    """Act as if a user is logged in, skipping the login request.
+
+    Tests that need a real token log in through POST /api/auth/login instead.
+    """
+    def login(user_id):
+        monkeypatch.setattr(auth, "current_user_id", lambda: user_id)
+    return login
