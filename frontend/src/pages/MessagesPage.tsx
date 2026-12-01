@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { getConversations, getCurrentUser,getMessages, sendMessage, type Conversation, type Message } from "../api";
+import { getConversations, getCurrentUser,getMessages, sendMessage,markRead, type Conversation, type Message } from "../api";
 
 export default function MessagesPage() {
     const user = getCurrentUser()
@@ -16,9 +16,16 @@ export default function MessagesPage() {
         .then(data => setConversations(data))
     }, [userId])
     useEffect(() => {
-        if(!id) return
-        getMessages(Number(id)).then(data => setMessages(data))
-    }, [id])
+        if(!id || !userId) return
+
+        const load = () => {
+            getMessages(Number(id)).then(data => setMessages(data))
+            markRead(Number(id), userId)
+        }
+        load()
+        const timer = setInterval(load, 3000)
+        return () => clearInterval(timer)
+    }, [id, userId])
     async function handleSend(event: SubmitEvent<HTMLFormElement>){
         event.preventDefault()
         if(!text.trim() || !user) return
