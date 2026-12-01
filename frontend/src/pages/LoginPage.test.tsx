@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('LoginPage', () => {
   it('shows the returned first name and a link to browse listings', async () => {
-    mockLogin.mockResolvedValue({ first_name: 'Test' })
+    mockLogin.mockResolvedValue({ first_name: 'Test', last_name: "Test_Last", user_id: 9, email: "jpZ@uconn.edu" })
     submitLogin()
     expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled()
     expect(await screen.findByRole('status')).toHaveTextContent('Welcome, Test.')
