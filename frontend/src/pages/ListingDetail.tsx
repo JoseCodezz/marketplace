@@ -8,6 +8,7 @@ function ListingDetail() {
   const { id } = useParams()
   const [listing, setListing] = useState<Listing | null>(null)
   const [status, setStatus] = useState<Status>('loading')
+  const [failedImages, setFailedImages] = useState<string[]>([])
 
   useEffect(() => {
     if (!id) return
@@ -34,6 +35,9 @@ function ListingDetail() {
     return <p className="container py-4">Could not load this listing. Is the backend running?</p>
   }
 
+  // Broken image links are hidden; if none load, the "No photos" box shows instead.
+  const images = listing.images.filter((url) => !failedImages.includes(url))
+
   return (
     <main className="container py-4">
       <Link to="/listings" className="btn btn-outline-secondary mb-3">
@@ -41,9 +45,15 @@ function ListingDetail() {
       </Link>
       <div className="row g-4">
         <div className="col-md-6">
-          {listing.images.length > 0 ? (
-            listing.images.map((url) => (
-              <img key={url} src={url} alt={listing.title} className="img-fluid rounded mb-2" />
+          {images.length > 0 ? (
+            images.map((url) => (
+              <img
+                key={url}
+                src={url}
+                alt={listing.title}
+                className="img-fluid rounded mb-2"
+                onError={() => setFailedImages((failed) => [...failed, url])}
+              />
             ))
           ) : (
             <div className="ratio ratio-4x3 rounded bg-body-secondary text-secondary"><div className="d-grid align-items-center text-center">No photos</div></div>
