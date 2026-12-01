@@ -89,3 +89,10 @@ export async function sendMessage(conversationId: number, senderId: number, text
     if(!res.ok) throw new Error(`Failed to send Message (${res.status})`);
     return res.json();
 }
+export async function startConversation(listingId: number, buyerid: number, sellerId: number): Promise<Conversation> {
+    const res = await authFetch(`${API_URL}/api/conversations`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({listingId:listingId, buyerid:buyerid, sellerId:sellerId})
+    })
+}
