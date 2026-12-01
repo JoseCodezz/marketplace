@@ -31,6 +31,8 @@ describe('Navbar', () => {
   it('links to every screen', () => {
     renderAt('/listings')
     expect(screen.getByRole('link', { name: 'Onward' })).toHaveAttribute('href', '/listings')
+    expect(screen.getByRole('link', { name: 'Sell' })).toHaveAttribute('href', '/sell')
+    expect(screen.getByRole('link', { name: 'My Listings' })).toHaveAttribute('href', '/my-listings')
     expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages')
     expect(screen.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/orders')
     expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile')
