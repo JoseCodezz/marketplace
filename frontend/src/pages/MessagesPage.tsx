@@ -60,9 +60,11 @@ export default function MessagesPage() {
                         </div>
                         <div className="flex-grow-1 overflow-auto p-3">
                             {messages.map(msg => (
-                                <p key={msg.message_id}>
-                                    <strong>{msg.sender_id === user.user_id ? "You" : "Them"}:</strong> {msg.text}
-                                </p>
+                                <div key={msg.message_id} className={`d-flex mb-2 ${msg.sender_id === user.user_id ? "justify-content-end" : "justify-content-start"}`}>
+                                    <div className={`px-3 py-2 rounded-3 ${msg.sender_id === user.user_id ? "bg-primary text-white" : "bg-body-secondary"}`}>
+                                        {msg.text}
+                                    </div>
+                                </div>
                                 ))}
                         </div>
                         <form onSubmit={handleSend} className="d-flex gap-2 p-3 border-top">
