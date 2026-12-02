@@ -33,8 +33,6 @@ def listing_error(data, creating=False):
         return "Listing text fields must be nonempty strings"
     if (creating or "price" in data) and not number(data.get("price")):
         return "Price must be a nonnegative number"
-    if creating and not record_id(data.get("seller_id")):
-        return "seller_id must be a positive integer"
     if "status" in data and data["status"] not in ("available", "sold"):
         return "status must be available or sold"
     tags = data.get("tags", [])
@@ -67,6 +65,15 @@ def seller_filter():
     if user_id is None:
         return None, (jsonify(error="Log in to see your listings"), 401)
     return user_id, None
+
+
+def ownership_error(listing):
+    """Return 404 for a missing listing, or 403 when it belongs to another seller."""
+    if listing is None:
+        return jsonify(error="NOT FOUND"), 404
+    if listing["seller_id"] != auth.current_user_id():
+        return jsonify(error="Not your listing"), 403
+    return None
 
 
 @listings_bp.route("", methods=["GET"])
@@ -194,23 +201,24 @@ def get_listing(listing_id):
 
 
 @listings_bp.route("", methods=["POST"])
+@auth.require_auth
 def create_listing():
     """Create a listing.
     ---
     tags:
     - Listings
     parameters:
+    - name: Authorization
+      in: header
+      required: true
+      type: string
+      description: "Bearer <token> from POST /api/auth/login"
     - name: body
       in: body
       required: true
       schema:
         type: object
         properties:
-          seller_id:
-            type: integer
-            minimum: 1
-            example: 3
-            maximum: 9223372036854775807
           title:
             type: string
             minLength: 1
@@ -239,12 +247,15 @@ def create_listing():
             example:
             - furniture
         required:
-        - seller_id
         - title
         - description
         - price
         - category
     responses:
+      '401':
+        description: Missing, unknown, or expired token.
+        schema:
+          $ref: '#/definitions/Error'
       '201':
         description: Create a listing
         schema:
@@ -261,20 +272,22 @@ def create_listing():
         description: Related listing or user not found.
         schema:
           $ref: '#/definitions/Error'
-    description: 'Default condition: used; tags: []; status: available; images: []. Add picture
-      URLs with the images endpoint.'
+    description: 'The logged-in user becomes the seller; a seller_id in the body is ignored.
+      Default condition: used; tags: []; status: available; images: []. Add picture URLs
+      with the images endpoint.'
     """
     data = request.get_json(silent=True)
     error = listing_error(data, creating=True)
     if error:
         return jsonify(error=error), 400
-    if query("SELECT user_id FROM users WHERE user_id = ?", (data["seller_id"],), one=True) is None:
+    seller_id = auth.current_user_id()
+    if query("SELECT user_id FROM users WHERE user_id = ?", (seller_id,), one=True) is None:
         return jsonify(error="Seller not found"), 404
     with get_db() as conn:
         cursor = conn.execute(
             "INSERT INTO listings (seller_id, title, description, price, category, condition) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (data["seller_id"], data["title"], data["description"], float(data["price"]),
+            (seller_id, data["title"], data["description"], float(data["price"]),
              data["category"], data.get("condition", "used")))
         listing_id = cursor.lastrowid
         set_tags(conn, listing_id, data.get("tags", []))
@@ -282,12 +295,18 @@ def create_listing():
 
 
 @listings_bp.route("/<int:listing_id>", methods=["PATCH"])
+@auth.require_auth
 def update_listing(listing_id):
     """Edit a listing.
     ---
     tags:
     - Listings
     parameters:
+    - name: Authorization
+      in: header
+      required: true
+      type: string
+      description: "Bearer <token> from POST /api/auth/login"
     - name: listing_id
       in: path
       required: true
@@ -335,6 +354,14 @@ def update_listing(listing_id):
             - sold
         required: []
     responses:
+      '401':
+        description: Missing, unknown, or expired token.
+        schema:
+          $ref: '#/definitions/Error'
+      '403':
+        description: The listing belongs to another seller.
+        schema:
+          $ref: '#/definitions/Error'
       '200':
         description: Edit a listing
         schema:
@@ -351,15 +378,17 @@ def update_listing(listing_id):
         description: Resource not found.
         schema:
           $ref: '#/definitions/Error'
-    description: Nonempty JSON body. seller_id and listing_id are ignored. Tags replace the
+    description: Only the listing's seller can edit it. Nonempty JSON body. seller_id and
+      listing_id are ignored. Tags replace the
       existing tag links. Listings with completed orders cannot be edited.
     """
     updates = request.get_json(silent=True)
     error = listing_error(updates)
     if error:
         return jsonify(error=error), 400
-    if find_listing(listing_id) is None:
-        return jsonify(error="NOT FOUND"), 404
+    denied = ownership_error(find_listing(listing_id))
+    if denied:
+        return denied
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if query("SELECT order_id FROM orders WHERE listing_id = ?", (listing_id,), one=True):
@@ -375,12 +404,18 @@ def update_listing(listing_id):
 
 
 @listings_bp.route("/<int:listing_id>", methods=["DELETE"])
+@auth.require_auth
 def delete_listing(listing_id):
     """Delete a listing.
     ---
     tags:
     - Listings
     parameters:
+    - name: Authorization
+      in: header
+      required: true
+      type: string
+      description: "Bearer <token> from POST /api/auth/login"
     - name: listing_id
       in: path
       required: true
@@ -389,6 +424,14 @@ def delete_listing(listing_id):
       default: 1
       maximum: 9223372036854775807
     responses:
+      '401':
+        description: Missing, unknown, or expired token.
+        schema:
+          $ref: '#/definitions/Error'
+      '403':
+        description: The listing belongs to another seller.
+        schema:
+          $ref: '#/definitions/Error'
       '200':
         description: Delete a listing
         schema:
@@ -401,9 +444,12 @@ def delete_listing(listing_id):
         description: Resource not found.
         schema:
           $ref: '#/definitions/Error'
-    description: Listings referenced by inquiries, conversations, or orders return 409. Image
-      and tag links are removed with the listing.
+    description: Only the listing's seller can delete it. Listings referenced by inquiries,
+      conversations, or orders return 409. Image and tag links are removed with the listing.
     """
+    denied = ownership_error(find_listing(listing_id))
+    if denied:
+        return denied
     with get_db() as conn:
         deleted = conn.execute("DELETE FROM listings WHERE listing_id = ?", (listing_id,))
     if not deleted.rowcount:
@@ -442,12 +488,18 @@ def get_listing_images(listing_id):
 
 
 @listings_bp.route("/<int:listing_id>/images", methods=["POST"])
+@auth.require_auth
 def add_listing_image(listing_id):
     """Append an image URL.
     ---
     tags:
     - Listings
     parameters:
+    - name: Authorization
+      in: header
+      required: true
+      type: string
+      description: "Bearer <token> from POST /api/auth/login"
     - name: listing_id
       in: path
       required: true
@@ -468,6 +520,14 @@ def add_listing_image(listing_id):
         required:
         - image_url
     responses:
+      '401':
+        description: Missing, unknown, or expired token.
+        schema:
+          $ref: '#/definitions/Error'
+      '403':
+        description: The listing belongs to another seller.
+        schema:
+          $ref: '#/definitions/Error'
       '201':
         description: Append an image URL
         schema:
@@ -484,13 +544,15 @@ def add_listing_image(listing_id):
         description: Duplicate record or a conflicting database relationship/state.
         schema:
           $ref: '#/definitions/Error'
-    description: Stores a nonempty image_url string. This endpoint does not upload image files.
+    description: Only the listing's seller can add images. Stores a nonempty image_url string.
+      This endpoint does not upload image files.
     """
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not text(data.get("image_url")):
         return jsonify(error="image_url is required"), 400
-    if find_listing(listing_id) is None:
-        return jsonify(error="NOT FOUND"), 404
+    denied = ownership_error(find_listing(listing_id))
+    if denied:
+        return denied
     with get_db() as conn:
         conn.execute("INSERT INTO listing_images (listing_id, image_url) VALUES (?, ?)",
                      (listing_id, data["image_url"]))

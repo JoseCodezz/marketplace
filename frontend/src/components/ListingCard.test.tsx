@@ -33,6 +33,12 @@ describe('ListingCard', () => {
     )
   })
 
+  it('falls back to the placeholder when the image fails to load', () => {
+    render(<ListingCard listing={listing} />)
+    fireEvent.error(screen.getByAltText('Red Couch'))
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
   it('shows a placeholder instead of an image when there are no images', () => {
     render(<ListingCard listing={{ ...listing, images: [] }} />)
     expect(screen.queryByRole('img')).toBeNull()

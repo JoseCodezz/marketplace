@@ -27,6 +27,8 @@ export default function Navbar() {
         />
       </form>
       <div className="navbar__links">
+        <NavLink to="/sell">Sell</NavLink>
+        <NavLink to="/my-listings">My Listings</NavLink>
         <NavLink to="/messages">Messages</NavLink>
         <NavLink to="/orders">Orders</NavLink>
         <NavLink to="/profile">Profile</NavLink>
