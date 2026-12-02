@@ -1,0 +1,32 @@
+# Starts the whole app: Flask API on :5001 and the React frontend on :5173.
+#   docker compose up --build
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: team27-marketplace:Team27
+    ports:
+      - "5001:5001"
+    volumes:
+      - team27-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:5001
+    image: team27-marketplace-frontend:Team27
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  team27-data:

@@ -50,19 +50,34 @@ records a payment in SQLite without charging a payment provider.
 
 ## Run with Docker
 
-Start Docker Desktop with Linux containers, then run these commands from the
-repository root:
+Start Docker Desktop with Linux containers. To run the whole app (API and frontend),
+use this from the repository root:
+
+```sh
+docker compose up --build
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:5001 (Swagger at http://localhost:5001/apidocs)
+
+The first start creates and seeds the SQLite database in the `team27-data` volume, and
+later starts keep its data. Log in with `jp@uconn.edu` / `hashed_pw_1`. Stop everything with
+Ctrl+C, then run `docker compose down` (add `-v` to also delete the database volume and
+start fresh). The images are named `team27-marketplace:Team27` (API) and
+`team27-marketplace-frontend:Team27` (frontend) to identify our team.
+
+The frontend image is built with `VITE_API_URL=http://localhost:5001`, the address your
+browser uses to reach the API. To point it somewhere else, change `VITE_API_URL` under
+`frontend.build.args` in `docker-compose.yml` and rebuild.
+
+To run only the API in a container:
 
 ```sh
 docker build -t team27-marketplace:Team27 .
 docker run --rm --name team27-api -p 127.0.0.1:5001:5001 -v team27-data:/data team27-marketplace:Team27
 ```
 
-The image name and tag include Team27 to identify our team. On first startup the container creates
-and seeds `/data/marketplace.db`. The `team27-data` volume keeps that database
-when the container is stopped or replaced. Subsequent starts preserve its data.
-The API and Swagger URLs are the same as above. Stop the foreground server with
-Ctrl+C before running another server on port 5001.
+Stop the foreground server with Ctrl+C before starting another server on port 5001.
 
 ## Checks
 
@@ -80,7 +95,7 @@ runs these checks on pushes and pull requests to `develop` and `main`.
 ## Run the frontend with the backend
 
 1. In the first terminal, follow [Run the backend directly](#run-the-backend-directly)
-   or [Run with Docker](#run-with-docker). Leave the server running on port 5001.
+   or run only the API from [Run with Docker](#run-with-docker). Leave the server running on port 5001.
 2. In a second terminal, use Node.js 22.13 or later and run from the repository root:
 
    ```sh
@@ -91,13 +106,14 @@ runs these checks on pushes and pull requests to `develop` and `main`.
 
 3. Open http://localhost:5173. The home route opens Browse Listings. Click a
    listing to see its details from the seeded SQLite database.
-4. Open **Login** and enter the seeded email and password above to verify the
-   credentials against Flask. The backend returns the public user without creating
-   an authenticated session.
+4. Open **Login** and enter the seeded email and password above. The app saves the session
+   token in the browser and sends it with requests, which unlocks **Sell**, **My Listings**,
+   and **Messages**. Other seeded accounts: `gs@uconn.edu`, `as@uconn.edu`, `rs@uconn.edu` with
+   passwords `hashed_pw_2`, `hashed_pw_3`, `hashed_pw_4`.
 
 Vite uses `http://localhost:5001` by default. For a different backend, copy
 `frontend/.env.example` to `frontend/.env.local`, change `VITE_API_URL`, and
 restart Vite.
 
 From `frontend/`, run `npm test`, `npm run coverage`, `npm run lint`, or
-`npm run build`. Messages, Orders, and Profile are placeholder routes.
+`npm run build`. Orders and Profile are placeholder routes.
