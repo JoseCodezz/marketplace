@@ -44,8 +44,11 @@ export default function MessagesPage() {
                 {/*LEFT: conversation list*/}
                 <div className="col-md-4 border-end p-0 overflow-auto h-100">
                     <div className="list-group list-group-flush">
+                        {conversations.length === 0 && <p className="text-muted p-3">No 
+                            conversations yet.</p>}
                         {conversations.map(convo => (
-                        <Link key={convo.conversation_id} to={`/messages/${convo.conversation_id}`} className="list-group-item list-group-item-action">
+                        <Link key={convo.conversation_id} to={`/messages/${convo.conversation_id}`} className={`list-group-item list-group-item-action ${convo.conversation_id === Number(id) ? "active" : ""}'}
+                        `}>
                             Listing #{convo.listing_id}
                         </Link>
                     ))}
@@ -59,6 +62,7 @@ export default function MessagesPage() {
                             Listing #{conversations.find(c => c.conversation_id === Number(id))?.listing_id}
                         </div>
                         <div className="flex-grow-1 overflow-auto p-3">
+                            {messages.length === 0 && <p className="text-muted p-3">No messages yet. Say hi!</p>}
                             {messages.map(msg => (
                                 <div key={msg.message_id} className={`d-flex mb-2 ${msg.sender_id === user.user_id ? "justify-content-end" : "justify-content-start"}`}>
                                     <div className={`px-3 py-2 rounded-3 ${msg.sender_id === user.user_id ? "bg-primary text-white" : "bg-body-secondary"}`}>
