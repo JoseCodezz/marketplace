@@ -61,6 +61,9 @@ export interface Conversation {
     listing_id : number;
     buyer_id: number;
     seller_id: number;
+    listing_title: string;
+    buyer_name: string;
+    seller_name: string;
 }
 export interface Message {
     message_id: number;

@@ -11,6 +11,7 @@ export default function MessagesPage() {
     const bottomRef = useRef<HTMLDivElement>(null)
 
     const userId = user?.user_id
+    const openConvo = conversations.find(c => c.conversation_id === Number(id))
     useEffect(() => {
         if (!userId) return
         getConversations(userId)
@@ -51,9 +52,11 @@ export default function MessagesPage() {
                         {conversations.length === 0 && <p className="text-muted p-3">No 
                             conversations yet.</p>}
                         {conversations.map(convo => (
-                        <Link key={convo.conversation_id} to={`/messages/${convo.conversation_id}`} className={`list-group-item list-group-item-action ${convo.conversation_id === Number(id) ? "active" : ""}'}
-                        `}>
-                            Listing #{convo.listing_id}
+                        <Link key={convo.conversation_id} to={`/messages/${convo.conversation_id}`} className={`list-group-item list-group-item-action ${convo.conversation_id === Number(id) ? "active" : ""}`}>
+                            <div className="fw-semibold">
+                                {convo.buyer_id === user.user_id ? convo.seller_name : convo.buyer_name}
+                            </div>
+                            <div className="small text-muted">{convo.listing_title}</div>
                         </Link>
                     ))}
                     </div>
@@ -63,7 +66,8 @@ export default function MessagesPage() {
                     {id ? (
                         <>
                         <div className="border-bottom p-3 fw-semibold">
-                            Listing #{conversations.find(c => c.conversation_id === Number(id))?.listing_id}
+                            {openConvo?.buyer_id === user.user_id ? openConvo?.seller_name : openConvo?.buyer_name}
+<span className="text-muted fw-normal"> · {openConvo?.listing_title}</span>
                         </div>
                         <div className="flex-grow-1 overflow-auto p-3">
                             {messages.length === 0 && <p className="text-muted p-3">No messages yet. Say hi!</p>}
