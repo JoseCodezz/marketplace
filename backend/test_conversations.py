@@ -32,6 +32,15 @@ def test_get_conversations_for_user(api):
     assert outsider == []
     assert no_user == 400
 
+def test_get_conversations_includes_names(api):
+    """GET adds the listing title and both people's first names."""
+    status, data = api("GET", "/api/conversations?user_id=3")
+    assert status == 200
+    assert "listing_title" in data[0]
+    assert "buyer_name" in data[0]
+    assert "seller_name" in data[0]
+
+
 
 # ---------- GET /api/conversations/<conversation_id>/messages ----------
 

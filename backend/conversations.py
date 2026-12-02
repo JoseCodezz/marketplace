@@ -133,11 +133,20 @@ def get_conversations():
         schema:
           $ref: '#/definitions/Error'
     """
+    sql = """SELECT c.*,
+       l.title AS listing_title,
+       b.first_name AS buyer_name,
+       s.first_name AS seller_name
+FROM conversations c
+JOIN listings l ON l.listing_id = c.listing_id
+JOIN users b ON b.user_id = c.buyer_id
+JOIN users s ON s.user_id = c.seller_id
+WHERE c.buyer_id = ? OR c.seller_id = ?
+ORDER BY c.conversation_id"""
     user_id = request.args.get("user_id", type=int)
     if not record_id(user_id):
         return jsonify(error="user_id is required"), 400
-    return jsonify(query("SELECT * FROM conversations WHERE buyer_id = ? OR seller_id = ? "
-                         "ORDER BY conversation_id", (user_id, user_id))), 200
+    return jsonify(query(sql, (user_id, user_id))), 200
 
 
 @conversations_bp.route("/<int:conversation_id>/messages", methods=["GET"])
