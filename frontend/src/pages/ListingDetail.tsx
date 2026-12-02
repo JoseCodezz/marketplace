@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate} from 'react-router-dom'
 import { fetchListing, formatPrice, type Listing } from './listingApi'
+import { getCurrentUser, startConversation } from '../api'
 
 type Status = 'loading' | 'found' | 'not-found' | 'error'
 
@@ -8,6 +9,8 @@ function ListingDetail() {
   const { id } = useParams()
   const [listing, setListing] = useState<Listing | null>(null)
   const [status, setStatus] = useState<Status>('loading')
+  const navigate = useNavigate()
+  const user = getCurrentUser()
   const [failedImages, setFailedImages] = useState<string[]>([])
 
   useEffect(() => {
@@ -19,6 +22,16 @@ function ListingDetail() {
       })
       .catch(() => setStatus('error'))
   }, [id])
+  async function handleMessage() {
+    if(!user) {
+      navigate("/login") 
+      return
+    }
+    const convo = await startConversation(
+      listing!.listing_id, user.user_id, listing!.seller_id
+    )
+    navigate(`/messages/${convo.conversation_id}`)
+  }
 
   if (status === 'loading') {
     return <p className="container py-4">Loading...</p>
@@ -67,6 +80,7 @@ function ListingDetail() {
             <span className="badge bg-success">{listing.status}</span>
           </p>
           <p>{listing.description}</p>
+            {user?.user_id !== listing.seller_id && <button className='btn btn-primary mb-3' onClick={handleMessage}>Message seller</button>}
           <p className="text-muted">Category: {listing.category}</p>
           <div>
             {listing.tags.map((tag) => (
