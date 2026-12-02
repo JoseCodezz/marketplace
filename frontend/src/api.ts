@@ -56,3 +56,56 @@ export async function logout(): Promise<void> {
     }
     localStorage.removeItem("onward_session");
 }
+export interface Conversation {
+    conversation_id: number;
+    listing_id : number;
+    buyer_id: number;
+    seller_id: number;
+    listing_title: string;
+    buyer_name: string;
+    seller_name: string;
+}
+export interface Message {
+    message_id: number;
+    conversation_id: number;
+    sender_id: number;
+    text: string; 
+    sent_at: string;
+    read: boolean;
+}
+export async function getConversations(userId: number): Promise<Conversation[]>{
+    const res = await authFetch(`${API_URL}/api/conversations?user_id=${userId}`)
+    if(!res.ok) throw new Error(`Failed to load Conversations (${res.status})`);
+    return res.json();
+}
+export async function getMessages(conversationId: number): Promise<Message[]>{
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/messages`)
+    if(!res.ok) throw new Error(`Failed to load Messages (${res.status})`);
+    return res.json();
+}
+export async function sendMessage(conversationId: number, senderId: number, text: string): Promise<Message> {
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/messages`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({ sender_id: senderId, text })
+    });
+    if(!res.ok) throw new Error(`Failed to send Message (${res.status})`);
+    return res.json();
+}
+export async function startConversation(listingId: number, buyerId: number, sellerId: number): Promise<Conversation> {
+    const res = await authFetch(`${API_URL}/api/conversations`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({listing_id:listingId, buyer_id:buyerId, seller_id:sellerId})
+    });
+    if(!res.ok) throw new Error(`Failed to start conversation (${res.status})`);
+    return res.json();
+}
+export async function markRead(conversationId: number, userId: number): Promise<void> {
+    const res = await authFetch(`${API_URL}/api/conversations/${conversationId}/read`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({user_id: userId})
+    });
+    if(!res.ok) throw new Error(`Failed to mark read (${res.status})`);
+}

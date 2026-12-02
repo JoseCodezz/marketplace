@@ -4,3 +4,7 @@ venv
 **/*.db
 **/*.db-journal
 .pytest_cache
+**/node_modules
+.venv
+frontend/dist
+frontend/coverage
