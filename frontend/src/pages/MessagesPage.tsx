@@ -1,4 +1,4 @@
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useEffect, useState, useRef, type SubmitEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { getConversations, getCurrentUser,getMessages, sendMessage,markRead, type Conversation, type Message } from "../api";
 
@@ -8,6 +8,7 @@ export default function MessagesPage() {
     const [conversations, setConversations] = useState<Conversation[]>([])
     const [messages, setMessages] = useState<Message[]>([])
     const [text, setText] = useState("")
+    const bottomRef = useRef<HTMLDivElement>(null)
 
     const userId = user?.user_id
     useEffect(() => {
@@ -26,6 +27,9 @@ export default function MessagesPage() {
         const timer = setInterval(load, 3000)
         return () => clearInterval(timer)
     }, [id, userId])
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({behavior:"smooth"})
+    }, [messages])
     async function handleSend(event: SubmitEvent<HTMLFormElement>){
         event.preventDefault()
         if(!text.trim() || !user) return
@@ -70,6 +74,7 @@ export default function MessagesPage() {
                                     </div>
                                 </div>
                                 ))}
+                                <div ref={bottomRef} />
                         </div>
                         <form onSubmit={handleSend} className="d-flex gap-2 p-3 border-top">
                             <input
